@@ -1,4 +1,4 @@
--- RISE 2026 — PostgreSQL Schema
+-- RISE 2027 — PostgreSQL Schema
 -- Run against your PostgreSQL database when connecting an external DB server.
 
 CREATE TABLE IF NOT EXISTS registrations (
@@ -13,10 +13,10 @@ CREATE TABLE IF NOT EXISTS registrations (
   organization      VARCHAR(200) NOT NULL DEFAULT '',
   role              VARCHAR(160) NOT NULL DEFAULT '',
   payment_method    VARCHAR(24) NOT NULL CHECK (payment_method IN ('upi', 'card', 'netbanking')),
-  payment_ref       VARCHAR(160) NOT NULL,
+  payment_ref       VARCHAR(160) NOT NULL DEFAULT '',
   amount_inr        INTEGER NOT NULL DEFAULT 99,
-  payment_confirmed BOOLEAN NOT NULL DEFAULT TRUE,
-  payment_status    VARCHAR(24) NOT NULL DEFAULT 'paid' CHECK (payment_status IN ('paid', 'pending')),
+  payment_confirmed BOOLEAN NOT NULL DEFAULT FALSE,
+  payment_status    VARCHAR(24) NOT NULL DEFAULT 'pending' CHECK (payment_status IN ('paid', 'pending')),
   transaction_id    VARCHAR(64) UNIQUE NOT NULL,
   created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()

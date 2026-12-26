@@ -15,7 +15,7 @@ export default function DataTable({ caption, captionId, columns, rows, emptyMess
       tabIndex={0}
       role="region"
       aria-labelledby={captionId}
-      className="responsive-table-wrapper max-h-[65vh] overflow-auto rounded-2xl border border-rule bg-panel shadow-[0_8px_30px_rgba(29,23,38,0.05)] focus-visible:outline-2 focus-visible:outline-accent"
+      className="responsive-table-wrapper max-h-[65vh] overflow-auto rounded-lg border border-rule bg-panel focus-visible:outline-2 focus-visible:outline-accent"
     >
       <table className="responsive-table w-full border-collapse text-left text-sm">
         <caption id={captionId} className="sr-only">
@@ -28,7 +28,7 @@ export default function DataTable({ caption, captionId, columns, rows, emptyMess
                 key={col.key}
                 scope="col"
                 className={cn(
-                  "px-4 py-3.5 font-mono text-[11px] font-semibold tracking-[0.1em] text-muted uppercase",
+                  "px-4 py-3.5 text-[13px] font-medium text-muted",
                   col.headerClassName,
                 )}
               >

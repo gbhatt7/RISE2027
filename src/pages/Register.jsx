@@ -1,18 +1,15 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import EventPassCard from "../components/cards/EventPassCard"
-import Badge from "../components/ui/Badge"
-import Box from "../components/ui/Box"
 import Button from "../components/ui/Button"
-import Container from "../components/ui/Container"
 import FormField from "../components/ui/FormField"
-import Grid from "../components/ui/Grid"
 import PageHero from "../components/ui/PageHero"
 import RadioGroup from "../components/ui/RadioGroup"
-import Section from "../components/ui/Section"
 import {
   DESIGNATION_OPTIONS,
+  EXTERNAL_LINKS,
   PAYMENT_METHODS,
+  PAYMENT_UPI_ID,
   REGISTRATION_FEE,
   SPECIALIZATION_SUGGESTIONS,
   STUDENT_DEGREES,
@@ -37,856 +34,422 @@ const INITIAL_FORM = {
   organization: "",
   role: "",
   paymentMethod: "upi",
-  upiId: "",
-  cardName: "",
-  cardNumber: "",
-  cardExpiry: "",
-  cardCvv: "",
-  bankName: "",
-  paymentConfirmed: true,
+  paymentRef: "",
 }
 
-function validateStepOne(form) {
+const STEPS = ["Your details", "Payment", "Your pass"]
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function validateDetails(form) {
   const errors = {}
-  if (form.name.trim().length < 2) errors.name = "Please enter your full name."
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-    errors.email = "Enter an email address in the format you@example.com."
-  }
-  if (form.mobile.replace(/\D/g, "").length < 10) {
-    errors.mobile = "Enter a valid 10-digit mobile number."
-  }
+  if (form.name.trim().length < 2) errors.name = "Enter your full name."
+  if (!EMAIL.test(form.email.trim())) errors.email = "Enter an email like you@example.com."
+  if (form.mobile.replace(/\D/g, "").length < 10) errors.mobile = "Enter a 10-digit mobile number."
   if (form.designation === "student") {
-    if (!form.degree) errors.degree = "Please select your degree level (UG, PG, or PhD)."
-    if (!form.specialization.trim()) errors.specialization = "Please enter your specialization."
+    if (!form.degree) errors.degree = "Choose your degree."
+    if (!form.specialization.trim()) errors.specialization = "Enter your field of study."
   } else {
-    if (!form.organization.trim()) {
-      errors.organization =
-        form.designation === "academia"
-          ? "Please enter your institution or university."
-          : "Please enter your company or organization."
-    }
-    if (!form.role.trim()) errors.role = "Please enter your role or title."
+    if (!form.organization.trim()) errors.organization = "Enter your organisation."
+    if (!form.role.trim()) errors.role = "Enter your role."
   }
   return errors
 }
 
-function validateStepTwo(form) {
-  const errors = {}
-  if (form.paymentMethod === "upi") {
-    if (!/^[\w.-]+@[\w.-]+$/.test(form.upiId.trim())) {
-      errors.upiId = "Enter a valid UPI ID (e.g. name@okaxis)."
-    }
-  } else if (form.paymentMethod === "card") {
-    if (!form.cardName.trim()) errors.cardName = "Enter the cardholder name."
-    if (form.cardNumber.replace(/\D/g, "").length < 12) errors.cardNumber = "Enter a valid card number."
-    if (!/^\d{2}\/\d{2}$/.test(form.cardExpiry.trim())) errors.cardExpiry = "Use MM/YY format."
-    if (!/^\d{3,4}$/.test(form.cardCvv.trim())) errors.cardCvv = "Enter 3 or 4 digits."
-  } else if (form.paymentMethod === "netbanking") {
-    if (!form.bankName) errors.bankName = "Please select your bank."
-  }
-  return errors
+/** Text input wired to a FormField. Extra props go to the input. */
+function TextField({ label, hint, error, optional, className, onValue, ...input }) {
+  return (
+    <FormField label={label} hint={hint} error={error} required={!optional} optional={optional} className={className}>
+      {({ id, describedBy, invalid }) => (
+        <input
+          id={id}
+          type="text"
+          required={!optional}
+          aria-invalid={invalid}
+          aria-describedby={describedBy}
+          className="form-control"
+          onChange={(e) => onValue(e.target.value)}
+          {...input}
+        />
+      )}
+    </FormField>
+  )
 }
 
-function getPaymentRef(form) {
-  if (form.paymentMethod === "upi") return form.upiId.trim()
-  if (form.paymentMethod === "card") {
-    const digits = form.cardNumber.replace(/\D/g, "")
-    return `•••• ${digits.slice(-4) || "0000"}`
+function Progress({ step }) {
+  return (
+    <ol aria-label="Registration progress" className="mb-10 grid grid-cols-3 gap-2 sm:gap-3">
+      {STEPS.map((label, i) => {
+        const n = i + 1
+        return (
+          <li
+            key={label}
+            aria-current={step === n ? "step" : undefined}
+            className={cn("border-t-4 pt-2.5 text-[15px]", step >= n ? "border-[#ffc021] text-ink" : "border-rule text-muted", step === n && "font-semibold")}
+          >
+            {n}. {label}
+            {step > n ? <span className="sr-only"> (done)</span> : null}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function SignIn({ initialEmail, onSignedIn, onRegister }) {
+  const [form, setForm] = useState({ email: initialEmail, mobile: "", registrationId: "" })
+  const [error, setError] = useState("")
+  const [loading, setLoading] = useState(false)
+  const set = (name) => (value) => setForm((prev) => ({ ...prev, [name]: value }))
+
+  const submit = async (event) => {
+    event.preventDefault()
+    if (!EMAIL.test(form.email.trim()) || (!form.mobile.trim() && !form.registrationId.trim())) {
+      setError("Enter your email, and either your mobile number or your registration ID.")
+      return
+    }
+    setError("")
+    setLoading(true)
+    try {
+      onSignedIn((await loginUserProfile(form)).registration)
+    } catch (err) {
+      setError(err.message || "No registration matches those details.")
+    } finally {
+      setLoading(false)
+    }
   }
-  return form.bankName
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <h2 className="font-display text-3xl font-bold tracking-[-0.03em]">Open your pass</h2>
+      <p className="mt-2 text-muted">Use the email you registered with, plus your mobile number or registration ID.</p>
+      <div className="mt-8 grid gap-x-6 gap-y-6 sm:grid-cols-2">
+        <TextField className="sm:col-span-2" label="Email" type="email" name="email" autoComplete="email" autoCapitalize="none" value={form.email} onValue={set("email")} />
+        <TextField label="Mobile number" type="tel" name="mobile" autoComplete="tel" optional value={form.mobile} onValue={set("mobile")} />
+        <TextField label="Registration ID" name="registrationId" autoCapitalize="characters" optional placeholder="RISE27-1001" value={form.registrationId} onValue={set("registrationId")} />
+      </div>
+      {error ? (
+        <p role="alert" className="mt-5 font-medium text-[#b3123f]">
+          {error}
+        </p>
+      ) : null}
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Button type="submit" disabled={loading}>
+          {loading ? "Opening" : "Open my pass"}
+        </Button>
+        <Button variant="ghost" onClick={onRegister}>
+          I have not registered yet
+        </Button>
+      </div>
+    </form>
+  )
 }
 
 export default function Register() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const activeTab = searchParams.get("tab") === "pass" ? "pass" : "register"
+  const tab = searchParams.get("tab") === "pass" ? "pass" : "register"
 
   const [step, setStep] = useState(1)
   const [form, setForm] = useState(INITIAL_FORM)
   const [errors, setErrors] = useState({})
-  const [submitError, setSubmitError] = useState("")
+  const [submitError, setSubmitError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
-  const [confirmedPass, setConfirmedPass] = useState(null)
+  const [pass, setPass] = useState(() => getSavedUserPass())
+  const [refreshing, setRefreshing] = useState(false)
 
-  const [savedPass, setSavedPass] = useState(() => getSavedUserPass())
-  const [profileSource, setProfileSource] = useState("")
-  const [profileRefreshing, setProfileRefreshing] = useState(false)
-  const [lookupForm, setLookupForm] = useState({ email: "", mobile: "", registrationId: "" })
-  const [lookupError, setLookupError] = useState("")
-  const [lookupLoading, setLookupLoading] = useState(false)
-
-  const specializationListId = useId()
-  const paymentConfirmId = useId()
-  const stepHeadingRef = useRef(null)
+  const suggestionsId = useId()
+  const topRef = useRef(null)
   const formRef = useRef(null)
+  const firstRender = useRef(true)
 
+  // Bring the new step into view, but leave the page alone when it first opens.
   useEffect(() => {
-    stepHeadingRef.current?.focus()
+    if (firstRender.current) {
+      firstRender.current = false
+      return
+    }
+    topRef.current?.scrollIntoView({ block: "start" })
+    topRef.current?.focus({ preventScroll: true })
   }, [step])
 
   useEffect(() => {
-    if (activeTab !== "pass" || !getSavedUserToken()) return undefined
+    if (tab !== "pass" || !getSavedUserToken()) return undefined
     let cancelled = false
     fetchUserProfile().then((res) => {
-      if (!cancelled) {
-        if (res.registration) setSavedPass(res.registration)
-        setProfileSource(res.source)
-      }
+      if (!cancelled) setPass(res.registration)
     })
     return () => {
       cancelled = true
     }
-  }, [activeTab])
+  }, [tab])
 
-  const updateField = (name, value) => {
+  const openTab = (next) => setSearchParams(next === "pass" ? { tab: "pass" } : {})
+  const update = (name) => (value) => {
     setForm((prev) => ({ ...prev, [name]: value }))
-    if (errors[name]) {
-      setErrors((prev) => {
-        const next = { ...prev }
-        delete next[name]
-        return next
-      })
-    }
-    if (submitError) setSubmitError("")
+    setErrors((prev) => ({ ...prev, [name]: undefined }))
+    setSubmitError(null)
   }
+  const field = (name) => ({ name, value: form[name], error: errors[name], onValue: update(name) })
 
-  const switchTab = (tab) => {
-    setSearchParams(tab === "pass" ? { tab: "pass" } : {})
-  }
-
-  const handleContinueToPayment = (event) => {
+  const continueToPayment = (event) => {
     event.preventDefault()
-    const nextErrors = validateStepOne(form)
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors)
-      const firstInvalidKey = Object.keys(nextErrors)[0]
-      formRef.current?.querySelector(`[name="${firstInvalidKey}"]`)?.focus()
-      return
-    }
-    setErrors({})
-    setStep(2)
+    const found = validateDetails(form)
+    setErrors(found)
+    const first = Object.keys(found)[0]
+    if (first) formRef.current?.querySelector(`[name="${first}"]`)?.focus()
+    else setStep(2)
   }
 
-  const handleCompleteRegistration = async (event) => {
+  const complete = async (event) => {
     event.preventDefault()
-    const nextErrors = validateStepTwo(form)
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors)
-      const firstInvalidKey = Object.keys(nextErrors)[0]
-      formRef.current?.querySelector(`[name="${firstInvalidKey}"]`)?.focus()
-      return
-    }
-
     setSubmitting(true)
-    setSubmitError("")
+    setSubmitError(null)
+    const student = form.designation === "student"
     try {
-      const payload = {
+      const { registration } = await createRegistration({
         name: form.name,
         email: form.email,
         mobile: form.mobile,
         designation: form.designation,
-        degree: form.designation === "student" ? form.degree : "",
-        specialization: form.designation === "student" ? form.specialization : "",
+        degree: student ? form.degree : "",
+        specialization: student ? form.specialization : "",
         organization: form.organization,
-        role: form.designation === "student" ? "Student" : form.role,
+        role: student ? "Student" : form.role,
         paymentMethod: form.paymentMethod,
-        paymentRef: getPaymentRef(form),
-        paymentConfirmed: form.paymentConfirmed,
-      }
-      const { registration, source } = await createRegistration(payload)
-      setConfirmedPass(registration)
-      setSavedPass(registration)
-      setProfileSource(source)
+        paymentRef: form.paymentRef.trim(),
+      })
+      setPass(registration)
       setStep(3)
     } catch (error) {
-      if (error.status === 409 && error.payload?.registration) {
-        setSavedPass(error.payload.registration)
-      }
-      setSubmitError(error.message || "Could not complete registration. Please try again.")
+      setSubmitError({ message: error.message || "Could not complete your registration. Please try again.", exists: error.status === 409 })
     } finally {
       setSubmitting(false)
     }
   }
 
-  const handleLookup = async (event) => {
-    event.preventDefault()
-    setLookupError("")
-    setLookupLoading(true)
-    try {
-      const { registration, source } = await loginUserProfile(lookupForm)
-      setSavedPass(registration)
-      setProfileSource(source)
-    } catch (error) {
-      setLookupError(error.message || "Registration not found.")
-    } finally {
-      setLookupLoading(false)
-    }
+  const refresh = async () => {
+    setRefreshing(true)
+    setPass((await fetchUserProfile()).registration)
+    setRefreshing(false)
   }
-
-  const handleRefreshProfile = async () => {
-    setProfileRefreshing(true)
-    const res = await fetchUserProfile()
-    if (res.registration) setSavedPass(res.registration)
-    setProfileSource(res.source)
-    setProfileRefreshing(false)
+  const signOut = () => {
+    saveUserSession(null)
+    setPass(null)
   }
-
-  const startNewRegistration = () => {
+  const registerSomeoneElse = () => {
     setForm(INITIAL_FORM)
     setErrors({})
-    setSubmitError("")
-    setConfirmedPass(null)
+    setSubmitError(null)
     setStep(1)
-    switchTab("register")
+    openTab("register")
   }
+
+  const student = form.designation === "student"
+  const summary = student
+    ? ["Student", STUDENT_DEGREES.find((d) => d.value === form.degree)?.value, form.specialization, form.organization]
+    : [DESIGNATION_OPTIONS.find((d) => d.value === form.designation)?.label, form.role, form.organization]
 
   return (
     <>
       <PageHero
-        eyebrow="Participant Registration"
-        title="Register for"
-        accent="RISE 2027"
-        subtitle="Complete your participant profile, confirm the ₹99 pass fee, and access your live user profile"
+        title={tab === "pass" ? "Your RISE 2027 pass" : "Register for RISE 2027"}
+        scene="voice"
+        subtitle={
+          tab === "pass"
+            ? "Print it, or save it as a PDF and show it at the registration desk."
+            : `Entry is ₹${REGISTRATION_FEE} per person and registration is required for entry.`
+        }
       >
-        <div className="mt-6 inline-flex rounded-xl border border-rule bg-panel p-1 shadow-xs">
-          <button
-            type="button"
-            onClick={() => switchTab("register")}
-            className={cn(
-              "cursor-pointer rounded-lg px-5 py-2 text-sm font-semibold transition",
-              activeTab === "register" ? "bg-ink text-white" : "text-muted hover:text-ink",
-            )}
-          >
-            New Registration
-          </button>
-          <button
-            type="button"
-            onClick={() => switchTab("pass")}
-            className={cn(
-              "cursor-pointer rounded-lg px-5 py-2 text-sm font-semibold transition",
-              activeTab === "pass" ? "bg-ink text-white" : "text-muted hover:text-ink",
-            )}
-          >
-            My Profile &amp; Pass {savedPass ? "✓" : ""}
-          </button>
+        <div role="group" aria-label="Registration or pass" className="mt-7 inline-flex rounded-full border border-[#b9b0c6] p-1">
+          {[
+            ["register", "Register"],
+            ["pass", "My pass"],
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={tab === id}
+              onClick={() => openTab(id)}
+              className={cn("min-h-11 cursor-pointer rounded-full px-6 font-semibold transition-colors", tab === id ? "bg-ink text-white" : "text-muted hover:text-ink")}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </PageHero>
 
-      <Section surface="solid" spacing="md">
-        <Container size="sm">
-          {activeTab === "pass" ? (
-            <div className="space-y-8">
-              {savedPass ? (
-                <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <h2 className="font-display text-2xl font-bold text-ink">My User Profile &amp; Pass</h2>
-                      <p className="text-xs text-muted">
-                        Synced to local storage {profileSource === "api" ? "from User Profile API" : "(browser session)"}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <Button
-                        variant="secondary"
-                        onClick={handleRefreshProfile}
-                        disabled={profileRefreshing}
-                        className="px-4 py-2 text-xs"
-                      >
-                        {profileRefreshing ? "Syncing..." : "Refresh Status"}
-                      </Button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          saveUserSession(null)
-                          setSavedPass(null)
-                        }}
-                        className="cursor-pointer text-sm font-medium text-muted underline underline-offset-4 hover:text-accent"
-                      >
-                        Logout / Switch User
-                      </button>
-                    </div>
-                  </div>
-                  <EventPassCard
-                    registration={savedPass}
-                    actions={
-                      <Button variant="ghost" onClick={startNewRegistration} className="border border-rule">
-                        Register Another Participant
-                      </Button>
-                    }
-                  />
-                </div>
-              ) : (
-                <Box variant="glass" radius="2xl" padding="xl">
-                  <h2 className="font-display text-2xl font-bold text-ink">Sign In to Your RISE 2027 Profile</h2>
-                  <p className="mt-2 text-sm text-muted">
-                    Enter your registered email along with your mobile number or Registration ID to check your payment status and pass.
-                  </p>
-                  <form onSubmit={handleLookup} className="mt-6 space-y-5" noValidate>
-                    <FormField label="Registered Email" required error={undefined}>
-                      {({ id, describedBy }) => (
-                        <input
-                          id={id}
-                          name="lookupEmail"
-                          type="email"
-                          required
-                          autoComplete="email"
-                          autoCorrect="off"
-                          autoCapitalize="none"
-                          value={lookupForm.email}
-                          onChange={(e) => setLookupForm((p) => ({ ...p, email: e.target.value }))}
-                          aria-describedby={describedBy}
-                          placeholder="you@example.com"
-                          className="form-control"
-                        />
-                      )}
-                    </FormField>
-                    <Grid cols="2-sm" gap="md">
-                      <FormField label="Mobile Number" hint="Or provide Registration ID">
-                        {({ id, describedBy }) => (
-                          <input
-                            id={id}
-                            name="lookupMobile"
-                            type="tel"
-                            inputMode="tel"
-                            autoComplete="tel"
-                            value={lookupForm.mobile}
-                            onChange={(e) => setLookupForm((p) => ({ ...p, mobile: e.target.value }))}
-                            aria-describedby={describedBy}
-                            placeholder="+91 98765 43210"
-                            className="form-control"
-                          />
-                        )}
-                      </FormField>
-                      <FormField label="Registration ID" hint="Example: RISE26-1001">
-                        {({ id, describedBy }) => (
-                          <input
-                            id={id}
-                            name="lookupRegId"
-                            type="text"
-                            autoCorrect="off"
-                            autoCapitalize="characters"
-                            value={lookupForm.registrationId}
-                            onChange={(e) => setLookupForm((p) => ({ ...p, registrationId: e.target.value }))}
-                            aria-describedby={describedBy}
-                            placeholder="RISE26-1001"
-                            className="form-control"
-                          />
-                        )}
-                      </FormField>
-                    </Grid>
-                    {lookupError ? (
-                      <p role="status" className="text-sm font-medium text-rose-600">
-                        {lookupError}
-                      </p>
-                    ) : null}
-                    <Button type="submit" disabled={lookupLoading} className="w-full sm:w-auto">
-                      {lookupLoading ? "Loading Profile..." : "Load My Profile & Pass"}
+      <section className="px-4 py-14 sm:px-8 sm:py-20">
+        <div ref={topRef} tabIndex={-1} className="mx-auto max-w-[760px] scroll-mt-28 outline-none">
+          {tab === "pass" ? (
+            pass ? (
+              <>
+                <EventPassCard
+                  registration={pass}
+                  actions={
+                    <Button variant="ghost" onClick={refresh} disabled={refreshing}>
+                      {refreshing ? "Checking" : "Check payment status"}
                     </Button>
-                  </form>
-                </Box>
-              )}
-            </div>
+                  }
+                />
+                <p className="mt-8 border-t border-rule pt-5 text-muted">
+                  Not {pass.name}?{" "}
+                  <button type="button" onClick={signOut} className="min-h-9 cursor-pointer font-medium text-ink underline underline-offset-4">
+                    Sign out
+                  </button>{" "}
+                  or{" "}
+                  <button type="button" onClick={registerSomeoneElse} className="min-h-9 cursor-pointer font-medium text-ink underline underline-offset-4">
+                    register someone else
+                  </button>
+                  .
+                </p>
+              </>
+            ) : (
+              <SignIn initialEmail={form.email} onSignedIn={setPass} onRegister={() => openTab("register")} />
+            )
           ) : (
-            <div className="space-y-8">
-              <nav aria-label="Registration progress">
-                <ol className="grid grid-cols-3 gap-2 sm:gap-4">
-                  {[
-                    { num: 1, label: "Details" },
-                    { num: 2, label: "Payment (₹99)" },
-                    { num: 3, label: "Pass Confirmed" },
-                  ].map((item) => {
-                    const current = step === item.num
-                    const done = step > item.num
-                    return (
-                      <li
-                        key={item.num}
-                        aria-current={current ? "step" : undefined}
-                        className={cn(
-                          "flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold sm:px-4 sm:text-sm",
-                          current && "border-accent bg-[#f2ecfa] text-ink",
-                          done && "border-emerald-300 bg-emerald-50 text-emerald-800",
-                          !current && !done && "border-rule bg-panel text-muted",
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-                            current && "bg-accent text-white",
-                            done && "bg-emerald-600 text-white",
-                            !current && !done && "bg-[#eae3f2] text-muted",
-                          )}
-                        >
-                          {done ? "✓" : item.num}
-                        </span>
-                        <span className="truncate">{item.label}</span>
-                      </li>
-                    )
-                  })}
-                </ol>
-              </nav>
+            <>
+              <Progress step={step} />
 
               {step === 1 ? (
-                <Box variant="glass" radius="2xl" padding="xl">
-                  <h2 ref={stepHeadingRef} tabIndex={-1} className="font-display text-2xl font-bold text-ink outline-none">
-                    Step 1: Participant Information
-                  </h2>
-                  <p className="mt-1.5 text-sm text-muted">
-                    Tell us about yourself and your affiliation for RISE 2027 at IIIT-Bangalore.
-                  </p>
-
-                  <form ref={formRef} onSubmit={handleContinueToPayment} className="mt-6 space-y-6" noValidate>
-                    <FormField label="Full Name" required error={errors.name}>
-                      {({ id, describedBy, invalid }) => (
-                        <input
-                          id={id}
-                          name="name"
-                          type="text"
-                          required
-                          autoComplete="name"
-                          enterKeyHint="next"
-                          value={form.name}
-                          onChange={(e) => updateField("name", e.target.value)}
-                          aria-invalid={invalid ? "true" : "false"}
-                          aria-describedby={describedBy}
-                          placeholder="Enter your full name"
-                          className="form-control"
-                        />
-                      )}
-                    </FormField>
-
-                    <Grid cols="2-sm" gap="md">
-                      <FormField label="Email Address" hint="Format: you@example.com" required error={errors.email}>
-                        {({ id, describedBy, invalid }) => (
-                          <input
-                            id={id}
-                            name="email"
-                            type="email"
-                            required
-                            autoComplete="email"
-                            autoCorrect="off"
-                            autoCapitalize="none"
-                            spellCheck={false}
-                            enterKeyHint="next"
-                            value={form.email}
-                            onChange={(e) => updateField("email", e.target.value)}
-                            aria-invalid={invalid ? "true" : "false"}
-                            aria-describedby={describedBy}
-                            placeholder="you@example.com"
-                            className="form-control"
-                          />
-                        )}
-                      </FormField>
-
-                      <FormField label="Mobile Number" hint="10-digit mobile number for pass lookup" required error={errors.mobile}>
-                        {({ id, describedBy, invalid }) => (
-                          <input
-                            id={id}
-                            name="mobile"
-                            type="tel"
-                            inputMode="tel"
-                            required
-                            autoComplete="tel"
-                            enterKeyHint="next"
-                            value={form.mobile}
-                            onChange={(e) => updateField("mobile", e.target.value)}
-                            aria-invalid={invalid ? "true" : "false"}
-                            aria-describedby={describedBy}
-                            placeholder="+91 98765 43210"
-                            className="form-control"
-                          />
-                        )}
-                      </FormField>
-                    </Grid>
-
-                    <RadioGroup
-                      legend="Designation"
-                      name="designation"
-                      options={DESIGNATION_OPTIONS}
-                      value={form.designation}
-                      onChange={(value) => updateField("designation", value)}
-                      required
-                    />
-
-                    {form.designation === "student" ? (
-                      <Box variant="highlight" radius="lg" padding="md" className="space-y-5">
-                        <div>
-                          <Badge className="mb-2">Student Degree Section</Badge>
-                          <h3 className="font-display text-lg font-bold text-ink">Academic Details</h3>
-                        </div>
-
-                        <Grid cols="2-sm" gap="md">
-                          <FormField label="Degree" required error={errors.degree}>
-                            {({ id, describedBy, invalid }) => (
-                              <select
-                                id={id}
-                                name="degree"
-                                required
-                                value={form.degree}
-                                onChange={(e) => updateField("degree", e.target.value)}
-                                aria-invalid={invalid ? "true" : "false"}
-                                aria-describedby={describedBy}
-                                className="form-control"
-                              >
-                                <option value="">Select degree level</option>
-                                {STUDENT_DEGREES.map((deg) => (
-                                  <option key={deg.value} value={deg.value}>
-                                    {deg.label}
-                                  </option>
-                                ))}
-                              </select>
-                            )}
-                          </FormField>
-
-                          <FormField
-                            label="Specialization"
-                            hint="Pick a field or enter your own specialization"
-                            required
-                            error={errors.specialization}
-                          >
-                            {({ id, describedBy, invalid }) => (
-                              <>
-                                <input
-                                  id={id}
-                                  name="specialization"
-                                  type="text"
-                                  list={specializationListId}
-                                  required
-                                  value={form.specialization}
-                                  onChange={(e) => updateField("specialization", e.target.value)}
-                                  aria-invalid={invalid ? "true" : "false"}
-                                  aria-describedby={describedBy}
-                                  placeholder="e.g. Artificial Intelligence & Data Science"
-                                  className="form-control"
-                                />
-                                <datalist id={specializationListId}>
-                                  {SPECIALIZATION_SUGGESTIONS.map((item) => (
-                                    <option key={item} value={item} />
-                                  ))}
-                                </datalist>
-                              </>
-                            )}
-                          </FormField>
-                        </Grid>
-
-                        <FormField label="College / University" hint="Optional — helps us welcome visiting campuses">
-                          {({ id, describedBy }) => (
-                            <input
+                <form ref={formRef} onSubmit={continueToPayment} noValidate>
+                  <h2 className="font-display text-3xl font-bold tracking-[-0.03em]">Your details</h2>
+                  <div className="mt-8 grid items-start gap-x-6 gap-y-7 sm:grid-cols-2">
+                    <TextField {...field("name")} className="sm:col-span-2" label="Full name" hint="As it should appear on your pass" autoComplete="name" />
+                    <TextField {...field("email")} label="Email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="you@example.com" />
+                    <TextField {...field("mobile")} label="Mobile number" type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" />
+                    <div className="sm:col-span-2">
+                      <RadioGroup legend="I am coming from" name="designation" options={DESIGNATION_OPTIONS} value={form.designation} onChange={update("designation")} required />
+                    </div>
+                    {student ? (
+                      <>
+                        <FormField label="Degree" required error={errors.degree}>
+                          {({ id, describedBy, invalid }) => (
+                            <select
                               id={id}
-                              name="organization"
-                              type="text"
-                              autoComplete="organization"
-                              value={form.organization}
-                              onChange={(e) => updateField("organization", e.target.value)}
+                              name="degree"
+                              required
+                              value={form.degree}
+                              onChange={(e) => update("degree")(e.target.value)}
+                              aria-invalid={invalid}
                               aria-describedby={describedBy}
-                              placeholder="e.g. IIIT-Bangalore"
                               className="form-control"
-                            />
+                            >
+                              <option value="">Choose one</option>
+                              {STUDENT_DEGREES.map((d) => (
+                                <option key={d.value} value={d.value}>
+                                  {d.label}
+                                </option>
+                              ))}
+                            </select>
                           )}
                         </FormField>
-                      </Box>
+                        <TextField {...field("specialization")} label="Field of study" list={suggestionsId} placeholder="AI and data science" />
+                        <datalist id={suggestionsId}>
+                          {SPECIALIZATION_SUGGESTIONS.map((item) => (
+                            <option key={item} value={item} />
+                          ))}
+                        </datalist>
+                        <TextField {...field("organization")} className="sm:col-span-2" label="College or university" optional autoComplete="organization" />
+                      </>
                     ) : (
-                      <Box variant="highlight" radius="lg" padding="md" className="space-y-5">
-                        <div>
-                          <Badge className="mb-2">
-                            {form.designation === "academia" ? "Academia Track" : "Industry Track"}
-                          </Badge>
-                          <h3 className="font-display text-lg font-bold text-ink">
-                            {form.designation === "academia" ? "Academic Affiliation" : "Industry Affiliation"}
-                          </h3>
-                        </div>
-
-                        <Grid cols="2-sm" gap="md">
-                          <FormField
-                            label={form.designation === "academia" ? "Institution / University" : "Company / Organization"}
-                            required
-                            error={errors.organization}
-                          >
-                            {({ id, describedBy, invalid }) => (
-                              <input
-                                id={id}
-                                name="organization"
-                                type="text"
-                                required
-                                autoComplete="organization"
-                                value={form.organization}
-                                onChange={(e) => updateField("organization", e.target.value)}
-                                aria-invalid={invalid ? "true" : "false"}
-                                aria-describedby={describedBy}
-                                placeholder={
-                                  form.designation === "academia" ? "e.g. IISc Bengaluru" : "e.g. Google DeepMind"
-                                }
-                                className="form-control"
-                              />
-                            )}
-                          </FormField>
-
-                          <FormField
-                            label={form.designation === "academia" ? "Academic Role / Title" : "Job Title / Role"}
-                            required
-                            error={errors.role}
-                          >
-                            {({ id, describedBy, invalid }) => (
-                              <input
-                                id={id}
-                                name="role"
-                                type="text"
-                                required
-                                autoComplete="organization-title"
-                                value={form.role}
-                                onChange={(e) => updateField("role", e.target.value)}
-                                aria-invalid={invalid ? "true" : "false"}
-                                aria-describedby={describedBy}
-                                placeholder={
-                                  form.designation === "academia" ? "e.g. Assistant Professor" : "e.g. Senior ML Engineer"
-                                }
-                                className="form-control"
-                              />
-                            )}
-                          </FormField>
-                        </Grid>
-                      </Box>
+                      <>
+                        <TextField {...field("organization")} label={form.designation === "academia" ? "Institution" : "Company"} autoComplete="organization" />
+                        <TextField {...field("role")} label="Role" autoComplete="organization-title" placeholder={form.designation === "academia" ? "Assistant professor" : "Research engineer"} />
+                      </>
                     )}
-
-                    <div className="flex justify-end pt-2">
-                      <Button type="submit" enterKeyHint="next" className="w-full sm:w-auto">
-                        Continue to Payment (₹{REGISTRATION_FEE}) →
-                      </Button>
-                    </div>
-                  </form>
-                </Box>
+                  </div>
+                  <div className="mt-10 border-t border-rule pt-6">
+                    <Button type="submit" className="w-full sm:w-auto">
+                      Continue to payment
+                    </Button>
+                  </div>
+                </form>
               ) : null}
 
               {step === 2 ? (
-                <Box variant="glass" radius="2xl" padding="xl">
-                  <h2 ref={stepHeadingRef} tabIndex={-1} className="font-display text-2xl font-bold text-ink outline-none">
-                    Step 2: Payment &amp; Registration
-                  </h2>
-                  <p className="mt-1.5 text-sm text-muted">
-                    Review your details and complete the ₹{REGISTRATION_FEE} RISE 2027 entry pass payment.
-                  </p>
-
-                  <Box variant="highlight" radius="lg" padding="md" className="mt-6 flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                      <p className="font-display text-lg font-bold text-ink">{form.name}</p>
-                      <p className="text-sm text-muted">
-                        {form.email} · {form.mobile}
+                <form onSubmit={complete} noValidate>
+                  <h2 className="font-display text-3xl font-bold tracking-[-0.03em]">Payment</h2>
+                  <div className="mt-6 flex items-start justify-between gap-6 rounded-lg bg-[#f4f0f9] p-5 sm:p-6">
+                    <div className="min-w-0">
+                      <p className="font-display text-xl font-semibold break-words">{form.name}</p>
+                      <p className="mt-1 break-words text-muted">
+                        {form.email}, {form.mobile}
                       </p>
-                      <p className="mt-1 text-xs font-semibold text-accent">
-                        {form.designation === "student"
-                          ? `Student · ${form.degree} · ${form.specialization}`
-                          : `${form.designation === "academia" ? "Academia" : "Industry"} · ${form.role} · ${form.organization}`}
-                      </p>
+                      <p className="break-words text-muted">{summary.filter(Boolean).join(", ")}</p>
+                      <button type="button" onClick={() => setStep(1)} className="mt-2 min-h-9 cursor-pointer font-medium underline underline-offset-4">
+                        Edit details
+                      </button>
                     </div>
-                    <div className="text-right">
-                      <span className="block text-xs text-muted">Pass Fee</span>
-                      <span className="font-display text-3xl font-extrabold text-ink">₹{REGISTRATION_FEE}</span>
-                    </div>
-                  </Box>
-
-                  <form ref={formRef} onSubmit={handleCompleteRegistration} className="mt-6 space-y-6" noValidate>
-                    <RadioGroup
-                      legend="Payment Method"
-                      name="paymentMethod"
-                      options={PAYMENT_METHODS}
-                      value={form.paymentMethod}
-                      onChange={(value) => updateField("paymentMethod", value)}
-                      required
-                    />
-
-                    {form.paymentMethod === "upi" ? (
-                      <FormField label="UPI ID" hint="Format: yourname@bank or yourname@upi" required error={errors.upiId}>
-                        {({ id, describedBy, invalid }) => (
-                          <input
-                            id={id}
-                            name="upiId"
-                            type="text"
-                            required
-                            autoCorrect="off"
-                            autoCapitalize="none"
-                            value={form.upiId}
-                            onChange={(e) => updateField("upiId", e.target.value)}
-                            aria-invalid={invalid ? "true" : "false"}
-                            aria-describedby={describedBy}
-                            placeholder="alex@okaxis"
-                            className="form-control"
-                          />
-                        )}
-                      </FormField>
-                    ) : null}
-
-                    {form.paymentMethod === "card" ? (
-                      <Box variant="subtle" radius="lg" padding="md" className="space-y-4">
-                        <FormField label="Cardholder Name" required error={errors.cardName}>
-                          {({ id, describedBy, invalid }) => (
-                            <input
-                              id={id}
-                              name="cardName"
-                              type="text"
-                              required
-                              autoComplete="cc-name"
-                              value={form.cardName}
-                              onChange={(e) => updateField("cardName", e.target.value)}
-                              aria-invalid={invalid ? "true" : "false"}
-                              aria-describedby={describedBy}
-                              placeholder="Name on card"
-                              className="form-control"
-                            />
-                          )}
-                        </FormField>
-                        <FormField label="Card Number" required error={errors.cardNumber}>
-                          {({ id, describedBy, invalid }) => (
-                            <input
-                              id={id}
-                              name="cardNumber"
-                              type="text"
-                              inputMode="numeric"
-                              required
-                              autoComplete="cc-number"
-                              value={form.cardNumber}
-                              onChange={(e) => updateField("cardNumber", e.target.value)}
-                              aria-invalid={invalid ? "true" : "false"}
-                              aria-describedby={describedBy}
-                              placeholder="4242 4242 4242 4242"
-                              className="form-control"
-                            />
-                          )}
-                        </FormField>
-                        <Grid cols="2-sm" gap="md">
-                          <FormField label="Expiry (MM/YY)" required error={errors.cardExpiry}>
-                            {({ id, describedBy, invalid }) => (
-                              <input
-                                id={id}
-                                name="cardExpiry"
-                                type="text"
-                                inputMode="numeric"
-                                required
-                                autoComplete="cc-exp"
-                                value={form.cardExpiry}
-                                onChange={(e) => updateField("cardExpiry", e.target.value)}
-                                aria-invalid={invalid ? "true" : "false"}
-                                aria-describedby={describedBy}
-                                placeholder="08/29"
-                                className="form-control"
-                              />
-                            )}
-                          </FormField>
-                          <FormField label="CVV" required error={errors.cardCvv}>
-                            {({ id, describedBy, invalid }) => (
-                              <input
-                                id={id}
-                                name="cardCvv"
-                                type="password"
-                                inputMode="numeric"
-                                required
-                                autoComplete="cc-csc"
-                                maxLength={4}
-                                value={form.cardCvv}
-                                onChange={(e) => updateField("cardCvv", e.target.value)}
-                                aria-invalid={invalid ? "true" : "false"}
-                                aria-describedby={describedBy}
-                                placeholder="123"
-                                className="form-control"
-                              />
-                            )}
-                          </FormField>
-                        </Grid>
-                      </Box>
-                    ) : null}
-
-                    {form.paymentMethod === "netbanking" ? (
-                      <FormField label="Select Bank" required error={errors.bankName}>
-                        {({ id, describedBy, invalid }) => (
-                          <select
-                            id={id}
-                            name="bankName"
-                            required
-                            value={form.bankName}
-                            onChange={(e) => updateField("bankName", e.target.value)}
-                            aria-invalid={invalid ? "true" : "false"}
-                            aria-describedby={describedBy}
-                            className="form-control"
-                          >
-                            <option value="">Choose your bank</option>
-                            <option value="State Bank of India">State Bank of India</option>
-                            <option value="HDFC Bank">HDFC Bank</option>
-                            <option value="ICICI Bank">ICICI Bank</option>
-                            <option value="Axis Bank">Axis Bank</option>
-                            <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
-                          </select>
-                        )}
-                      </FormField>
-                    ) : null}
-
-                    <label
-                      htmlFor={paymentConfirmId}
-                      className="flex cursor-pointer items-start gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950"
-                    >
-                      <input
-                        id={paymentConfirmId}
-                        name="paymentConfirmed"
-                        type="checkbox"
-                        checked={form.paymentConfirmed}
-                        onChange={(e) => updateField("paymentConfirmed", e.target.checked)}
-                        className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-600"
-                      />
-                      <span>
-                        <strong className="block font-semibold text-emerald-950">Payment Confirmation</strong>
-                        <span className="text-xs text-emerald-800">
-                          Keep checked to record payment as confirmed (stored in database for user profile &amp; admin verification).
-                        </span>
-                      </span>
-                    </label>
-
-                    {submitError ? (
-                      <div role="status" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-                        <p>{submitError}</p>
-                        {savedPass ? (
-                          <button
-                            type="button"
-                            onClick={() => switchTab("pass")}
-                            className="mt-2 cursor-pointer font-semibold text-rose-950 underline underline-offset-4"
-                          >
-                            View My Profile &amp; Pass →
-                          </button>
-                        ) : null}
-                      </div>
-                    ) : null}
-
-                    <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-between">
-                      <Button variant="secondary" onClick={() => setStep(1)} disabled={submitting}>
-                        ← Edit Details
-                      </Button>
-                      <Button type="submit" disabled={submitting}>
-                        {submitting ? "Processing Payment..." : `Pay ₹${REGISTRATION_FEE} & Register`}
-                      </Button>
-                    </div>
-                  </form>
-                </Box>
-              ) : null}
-
-              {step === 3 && confirmedPass ? (
-                <div className="space-y-6">
-                  <div ref={stepHeadingRef} tabIndex={-1} className="text-center outline-none">
-                    <h2 className="font-display text-3xl font-bold tracking-[-0.03em] text-ink">
-                      Registration Confirmed!
-                    </h2>
-                    <p className="mt-2 text-muted">
-                      Your RISE 2027 profile is saved locally and in the registration database.
+                    <p className="shrink-0 text-right">
+                      <span className="block text-sm text-muted">Entry fee</span>
+                      <span className="font-display text-4xl font-bold tracking-[-0.03em]">₹{REGISTRATION_FEE}</span>
                     </p>
                   </div>
+
+                  {PAYMENT_UPI_ID ? (
+                    <p className="mt-6 text-lg">
+                      Pay ₹{REGISTRATION_FEE} to <strong className="font-semibold">{PAYMENT_UPI_ID}</strong>, then add the transaction ID below.
+                    </p>
+                  ) : null}
+
+                  <div className="mt-8 grid gap-y-7">
+                    <RadioGroup legend="How are you paying?" name="paymentMethod" options={PAYMENT_METHODS} value={form.paymentMethod} onChange={update("paymentMethod")} required />
+                    <TextField
+                      {...field("paymentRef")}
+                      label="Transaction ID"
+                      optional
+                      autoCapitalize="characters"
+                      maxLength={60}
+                      hint="The reference your bank or UPI app shows after payment. Never enter card numbers, a CVV or a PIN here."
+                    />
+                  </div>
+                  <p className="mt-7 text-muted">
+                    Your pass is created straight away and shows payment pending until the organisers confirm it. Questions? Write to{" "}
+                    <a href={`mailto:${EXTERNAL_LINKS.contactEmail}`} className="font-medium text-ink underline underline-offset-4">
+                      {EXTERNAL_LINKS.contactEmail}
+                    </a>
+                    .
+                  </p>
+
+                  {submitError ? (
+                    <div role="alert" className="mt-6 rounded-lg border border-[#e8a7ba] bg-[#fdf0f4] p-4 text-[#8a0f33]">
+                      <p className="font-medium">{submitError.message}</p>
+                      {submitError.exists ? (
+                        <button type="button" onClick={() => openTab("pass")} className="mt-1 min-h-9 cursor-pointer font-semibold underline underline-offset-4">
+                          Open my pass
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  <div className="mt-10 flex flex-col gap-3 border-t border-rule pt-6 sm:flex-row">
+                    <Button type="submit" disabled={submitting}>
+                      {submitting ? "Registering" : "Complete registration"}
+                    </Button>
+                    <Button variant="ghost" onClick={() => setStep(1)} disabled={submitting}>
+                      Back
+                    </Button>
+                  </div>
+                </form>
+              ) : null}
+
+              {step === 3 && pass ? (
+                <>
+                  <h2 className="font-display text-3xl font-bold tracking-[-0.03em]">You are registered, {pass.name.split(/\s+/)[0]}</h2>
+                  <p className="mt-2 mb-8 text-lg text-muted">Save this pass or note the registration ID. You can open it again from My pass.</p>
                   <EventPassCard
-                    registration={confirmedPass}
+                    registration={pass}
                     actions={
-                      <Button variant="primary" onClick={() => switchTab("pass")}>
-                        Open My Profile &amp; Pass
+                      <Button variant="ghost" onClick={registerSomeoneElse}>
+                        Register someone else
                       </Button>
                     }
                   />
-                </div>
+                </>
               ) : null}
-            </div>
+            </>
           )}
-        </Container>
-      </Section>
+        </div>
+      </section>
     </>
   )
 }

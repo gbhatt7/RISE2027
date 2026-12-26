@@ -4,7 +4,7 @@ import Eyebrow from "./Eyebrow"
 import SectionTitle from "./SectionTitle"
 
 const SURFACES = {
-  tint: "bg-paper border-t border-rule/80",
+  tint: "bg-[#f4f0f9]",
   panel: "bg-panel border-t border-rule/80",
   solid: "bg-paper",
 }

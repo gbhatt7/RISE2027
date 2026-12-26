@@ -1,44 +1,30 @@
 import { useId } from "react"
 import { cn } from "../../utils"
 
-/** Reusable accessible form field with hint placed above the control and deferred error message. */
-export default function FormField({
-  label,
-  hint,
-  error,
-  required = false,
-  id: providedId,
-  className,
-  children,
-}) {
+/**
+ * Label, control, then one line of help. The help sits under the control (and gives way to the
+ * error message) so that controls in the same row always line up.
+ */
+export default function FormField({ label, hint, error, required = false, optional = false, id: providedId, className, children }) {
   const generatedId = useId()
   const fieldId = providedId || generatedId
-  const hintId = hint ? `${fieldId}-hint` : undefined
-  const errorId = error ? `${fieldId}-error` : undefined
-  const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined
+  const noteId = hint || error ? `${fieldId}-note` : undefined
 
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={fieldId} className="text-sm font-semibold text-ink">
+    <div className={cn("flex min-w-0 flex-col", className)}>
+      <label htmlFor={fieldId} className="mb-2 text-[15px] leading-5 font-semibold text-ink">
         {label}
-        {required ? (
-          <span className="ml-1 text-accent" aria-hidden="true">
-            *
-          </span>
-        ) : null}
+        {required ? <span className="sr-only"> (required)</span> : null}
+        {optional ? <span className="font-normal text-muted"> (optional)</span> : null}
       </label>
-      {hint ? (
-        <span id={hintId} className="text-xs text-muted">
-          {hint}
-        </span>
-      ) : null}
-      {children({ id: fieldId, describedBy, invalid: Boolean(error) })}
+      {children({ id: fieldId, describedBy: noteId, invalid: Boolean(error) })}
       {error ? (
-        <p id={errorId} className="text-xs font-medium text-rose-600">
-          <span role="img" aria-label="Error">
-            ⚠
-          </span>{" "}
+        <p id={noteId} role="alert" className="mt-1.5 text-sm font-medium text-[#b3123f]">
           {error}
+        </p>
+      ) : hint ? (
+        <p id={noteId} className="mt-1.5 text-sm text-muted">
+          {hint}
         </p>
       ) : null}
     </div>

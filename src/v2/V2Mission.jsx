@@ -1,110 +1,116 @@
-import { useState } from "react"
 import { Link } from "react-router-dom"
-import { KEYNOTE_SPEAKER } from "../config/site"
+import {
+  ABOUT_STATS,
+  EVENT_DATE_LONG,
+  EVENT_VENUE_LABEL,
+  EXTERNAL_LINKS,
+  KEYNOTE_SPEAKER,
+  REGISTRATION_FEE,
+} from "../config/site"
+import { AUDIENCES } from "./theme"
+import { Scene } from "./scenes"
 
-const TABS = [
-  {
-    id: "vision",
-    label: "Vision & Impact",
-    eyebrow: "Our Mission",
-    title: "Bridging Curiosity & Impact",
-    body: "RISE (Research, Innovation, Society & Entrepreneurship) brings researchers, industry leaders, and students into one open campus forum to turn bold ideas into working systems.",
-    ctaLabel: "Explore Research Labs →",
-    ctaTo: "/labs",
-  },
-  {
-    id: "keynote",
-    label: "Keynote Address",
-    eyebrow: "10:30 AM · Main Auditorium",
-    title: KEYNOTE_SPEAKER.name,
-    body: `${KEYNOTE_SPEAKER.role}. ${KEYNOTE_SPEAKER.bio}`,
-    ctaLabel: "See Full Schedule →",
-    ctaHref: "#v2-programme",
-  },
-  {
-    id: "internships",
-    label: "28+ Internships",
-    eyebrow: "Summer 2027 & Admissions",
-    title: "MS, PhD & Summer Internships",
-    body: "Over 28 summer research internships alongside MS by Research and PhD admission pathways are showcased across IIIT-Bangalore labs during the open house.",
-    ctaLabel: "Register for RISE 2027 →",
-    ctaTo: "/register",
-  },
-]
+const LINK = "font-medium underline underline-offset-4 hover:text-indigo-600"
 
-export default function V2Mission() {
-  const [activeId, setActiveId] = useState("vision")
-  const current = TABS.find((t) => t.id === activeId) || TABS[0]
-
+/** The facts a visitor needs before anything else. */
+export function V2Facts() {
+  const facts = [
+    ["When", EVENT_DATE_LONG, "Check-in from 8:30 am", <a key="c" href={EXTERNAL_LINKS.calendar} target="_blank" rel="noreferrer" className={LINK}>Add to calendar</a>],
+    ["Where", EVENT_VENUE_LABEL, "Electronics City, Bengaluru", <a key="m" href={EXTERNAL_LINKS.map} target="_blank" rel="noreferrer" className={LINK}>Get directions</a>],
+    ["Entry", `₹${REGISTRATION_FEE} per person`, "Prior registration is required", <Link key="r" to="/register" className={LINK}>Register</Link>],
+    ["Keynote", KEYNOTE_SPEAKER.name, KEYNOTE_SPEAKER.role, <a key="k" href="#v2-mission" className={LINK}>About the speaker</a>],
+  ]
   return (
-    <section id="v2-mission" className="mx-auto w-full max-w-[1380px] px-4 py-6 sm:px-8">
-      <div className="grid items-center gap-10 rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_20px_60px_rgba(15,23,42,0.05)] sm:p-10 lg:grid-cols-[0.95fr_1.05fr]">
-        {/* Left Espad-inspired rounded photo card + angled pill & stacked tabs */}
-        <div className="relative overflow-hidden rounded-[24px] bg-slate-900">
-          <img
-            src="/assets/glimpse/pic1.jpg"
-            alt="RISE Auditorium at IIIT-Bangalore"
-            className="aspect-[16/11] h-full w-full object-cover opacity-85"
-          />
-          <div className="absolute inset-0 bg-gradient-to-tr from-slate-950/85 via-slate-900/25 to-transparent" />
-
-          <div className="absolute top-4 left-4 rounded-full bg-white/95 px-3.5 py-1 font-mono text-[11px] font-semibold text-slate-800 shadow-sm">
-            IIIT-Bangalore Open House
+    <section aria-label="Event details" className="v2-wrap pt-14 sm:pt-20">
+      <dl className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+        {facts.map(([label, value, note, action]) => (
+          <div key={label} className="border-t-2 border-slate-950 pt-4">
+            <dt className="text-slate-600">{label}</dt>
+            <dd className="mt-1">
+              <span className="block font-display text-[22px] leading-tight font-semibold tracking-[-0.015em]">{value}</span>
+              <span className="mt-1.5 block text-slate-700">{note}</span>
+              <span className="mt-3 block">{action}</span>
+            </dd>
           </div>
+        ))}
+      </dl>
+    </section>
+  )
+}
 
-          <div className="absolute bottom-5 left-5 flex flex-col items-start gap-2">
-            <span className="-rotate-3 rounded-full bg-rose-600 px-4 py-1.5 font-display text-sm font-bold text-white shadow-lg">
-              RISE 2027 Highlights
-            </span>
-            <div className="mt-1 flex flex-wrap gap-2">
-              {TABS.map((tab) => {
-                const active = tab.id === activeId
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveId(tab.id)}
-                    className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                      active
-                        ? "bg-white text-slate-950 shadow-md"
-                        : "bg-slate-950/80 text-white hover:bg-slate-900"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </div>
+function Point({ to, title, text, onOpenInternships }) {
+  const inner = (
+    <>
+      <span className="font-display text-lg leading-snug font-semibold underline-offset-4 group-hover:underline">{title}</span>
+      <span className="mt-1 leading-relaxed text-slate-700">{text}</span>
+    </>
+  )
+  const className = "group flex w-full cursor-pointer flex-col border-t border-slate-300 py-4 text-left"
+  if (to === "internships")
+    return (
+      <button type="button" onClick={onOpenInternships} className={className}>
+        {inner}
+      </button>
+    )
+  return to.startsWith("#") ? (
+    <a href={to} className={className}>
+      {inner}
+    </a>
+  ) : (
+    <Link to={to} className={className}>
+      {inner}
+    </Link>
+  )
+}
 
-        {/* Right dynamic editorial panel */}
-        <div className="lg:px-4">
-          <span className="inline-block h-1.5 w-10 rounded-full bg-rose-600" />
-          <p className="mt-4 font-mono text-sm font-semibold tracking-[0.14em] text-slate-400 uppercase">
-            {current.eyebrow}
+/** What RISE is, and what each kind of visitor gets from it. */
+export default function V2About({ onOpenInternships }) {
+  return (
+    <section id="v2-about" className="v2-wrap v2-section">
+      <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
+        <div>
+          <h2 className="v2-title">One day inside IIIT‑Bangalore&apos;s research</h2>
+          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-slate-700 sm:text-xl">
+            RISE stands for Research, Innovation, Society and Entrepreneurship. Labs open their doors, scholars present
+            current work, and this year one question runs through all of it: is AI your ally or adversary?
           </p>
-          <h2 className="mt-2 font-display text-4xl font-bold tracking-[-0.03em] text-slate-950 sm:text-[44px]">
-            {current.title}
-          </h2>
-          <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">{current.body}</p>
-          <div className="mt-7">
-            {current.ctaTo ? (
-              <Link
-                to={current.ctaTo}
-                className="inline-flex min-h-12 items-center rounded-full bg-slate-950 px-7 text-sm font-semibold text-white transition hover:bg-indigo-700"
-              >
-                {current.ctaLabel}
-              </Link>
-            ) : (
-              <a
-                href={current.ctaHref}
-                className="inline-flex min-h-12 items-center rounded-full bg-slate-950 px-7 text-sm font-semibold text-white transition hover:bg-indigo-700"
-              >
-                {current.ctaLabel}
-              </a>
-            )}
+        </div>
+        <dl className="grid grid-cols-3 gap-6">
+          {ABOUT_STATS.map((s) => (
+            <div key={s.label} className="flex flex-col-reverse justify-end">
+              <dt className="mt-1 text-[15px] leading-snug text-slate-600">{s.label}</dt>
+              <dd className="font-display text-[clamp(2.2rem,4vw,3.4rem)] leading-none font-bold tracking-[-0.04em]">{s.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div className="mt-14 grid gap-x-10 gap-y-14 md:grid-cols-3">
+        {AUDIENCES.map((a) => (
+          <div key={a.id}>
+            <Scene id={a.scene} className="-mb-2 max-w-[420px]" />
+            <p className="text-slate-600">{a.label}</p>
+            <h3 className="mt-1 mb-5 text-balance font-display text-[28px] leading-[1.1] font-bold tracking-[-0.03em]">{a.title}</h3>
+            {a.points.map(([title, text, to]) => (
+              <Point key={title} to={to} title={title} text={text} onOpenInternships={onOpenInternships} />
+            ))}
           </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export function V2Keynote() {
+  return (
+    <section id="v2-mission" className="bg-[#5a358b] text-[#ffffff]">
+      <div className="v2-wrap grid gap-10 py-20 sm:py-24 md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] md:items-center lg:gap-20">
+        <img src={KEYNOTE_SPEAKER.photo} alt={KEYNOTE_SPEAKER.name} loading="lazy" className="aspect-[4/5] w-full rounded-lg object-cover" />
+        <div>
+          <p className="text-lg text-[#e3d6f5]">Keynote, 10:30 to 11:30 am, Main Auditorium</p>
+          <h2 className="v2-title mt-2">{KEYNOTE_SPEAKER.name}</h2>
+          <p className="mt-3 font-display text-xl font-medium sm:text-2xl">{KEYNOTE_SPEAKER.role}</p>
+          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[#f0e8fa]">{KEYNOTE_SPEAKER.bio}</p>
         </div>
       </div>
     </section>

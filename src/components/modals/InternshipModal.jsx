@@ -8,13 +8,11 @@ import Modal from "../ui/Modal"
 
 const OPPORTUNITIES = [
   {
-    icon: "💼",
     title: "Summer Internship",
     description: "Summer internship opportunities to work with IIIT-B's research groups and labs.",
     href: EXTERNAL_LINKS.summerInternship,
   },
   {
-    icon: "🔬",
     title: "MS & PhD Admissions",
     description: "Research-focused programmes for those who wish to pursue advanced research.",
     href: EXTERNAL_LINKS.msPhdAdmissions,
@@ -38,10 +36,10 @@ export default function InternshipModal({ open, onClose }) {
         </button>
         <Eyebrow className="mb-3">Research Opportunities</Eyebrow>
         <h1 id={titleId} className="font-display pr-10 text-[clamp(1.5rem,3vw,2rem)] font-bold tracking-[-0.03em] text-ink">
-          Internships & <span className="text-accent">MS-PhD Admissions</span>
+          Internships and MS-PhD admissions
         </h1>
         <p className="mt-3 text-sm font-semibold sm:text-base">
-          <span className="gradient-gold">28+ summer internships available</span>{" "}
+          <span className="text-accent">28+ summer internships available</span>{" "}
           <span className="text-ink">at IIIT-B — application process announced during the event.</span>
         </p>
         <p className="mt-1.5 mb-7 text-sm text-muted">
@@ -50,9 +48,6 @@ export default function InternshipModal({ open, onClose }) {
         <Grid cols="2-sm" gap="md">
           {OPPORTUNITIES.map((item) => (
             <Box key={item.title} as="article" variant="subtle" radius="lg" padding="sm">
-              <div className="mb-3 text-3xl" aria-hidden="true">
-                {item.icon}
-              </div>
               <h2 className="font-display text-lg font-bold text-ink">{item.title}</h2>
               <p className="mt-2 mb-4 text-sm leading-relaxed text-muted">{item.description}</p>
               <a

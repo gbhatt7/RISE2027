@@ -118,7 +118,6 @@ function validateRegistration(body) {
   const role = String(body.role || "").trim()
   const paymentMethod = String(body.paymentMethod || "").trim().toLowerCase()
   const paymentRef = String(body.paymentRef || "").trim()
-  const paymentConfirmed = body.paymentConfirmed === undefined ? true : Boolean(body.paymentConfirmed)
 
   if (name.length < 2) return { error: "Please enter your full name." }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Please enter a valid email address." }
@@ -136,7 +135,6 @@ function validateRegistration(body) {
   if (!["upi", "card", "netbanking"].includes(paymentMethod)) {
     return { error: "Please select a valid payment method." }
   }
-  if (!paymentRef) return { error: "Please complete the payment details." }
 
   return {
     data: {
@@ -149,9 +147,10 @@ function validateRegistration(body) {
       organization,
       role: designation === "student" ? "Student" : role,
       paymentMethod,
-      paymentRef,
-      paymentConfirmed,
-      paymentStatus: paymentConfirmed ? "paid" : "pending",
+      paymentRef: paymentRef.slice(0, 160),
+      // Only an organiser can mark a payment as received (PATCH /api/admin/registrations/:id/payment)
+      paymentConfirmed: false,
+      paymentStatus: "pending",
     },
   }
 }
@@ -199,24 +198,21 @@ const server = http.createServer(async (req, res) => {
 
       const duplicate = await repo.findByEmail(parsed.data.email)
       if (duplicate) {
-        const userToken = signToken({ role: "user", userId: duplicate.id, email: duplicate.email }, 7 * 24 * 3600 * 1000)
+        // Never return the existing record here: knowing an email is not proof of owning it.
         return sendJson(res, 409, {
-          error: "This email is already registered for RISE 2026. Opening your profile pass.",
-          registration: duplicate,
-          userToken,
+          error: "This email is already registered. Open your pass with your email and mobile number.",
         })
       }
 
-      const existingCount = await repo.count()
-      const nextNum = 1001 + existingCount
+      const nextNum = await repo.nextNumber()
       const suffix = crypto.randomBytes(2).toString("hex").toUpperCase()
       const now = new Date().toISOString()
       const record = {
         id: crypto.randomUUID(),
-        registrationId: `RISE26-${nextNum}`,
+        registrationId: `RISE27-${nextNum}`,
         ...parsed.data,
         amount: REGISTRATION_FEE,
-        transactionId: `TXN-RISE26-${Date.now().toString(36).toUpperCase()}-${suffix}`,
+        transactionId: `TXN-RISE27-${Date.now().toString(36).toUpperCase()}-${suffix}`,
         createdAt: now,
         updatedAt: now,
       }
@@ -292,7 +288,7 @@ const server = http.createServer(async (req, res) => {
         const dateStamp = new Date().toISOString().slice(0, 10)
         res.writeHead(200, {
           "Content-Type": "text/csv; charset=utf-8",
-          "Content-Disposition": `attachment; filename="rise-2026-participants-${dateStamp}.csv"`,
+          "Content-Disposition": `attachment; filename="rise-2027-participants-${dateStamp}.csv"`,
           "Cache-Control": "no-store",
         })
         return res.end(csv)
@@ -324,8 +320,12 @@ const server = http.createServer(async (req, res) => {
   }
 })
 
+if (!process.env.ADMIN_PASSCODE || ADMIN_PASSCODE === "RISE2026ADMIN") {
+  console.warn("WARNING: ADMIN_PASSCODE is still the default. Set your own before the site goes public.")
+}
+
 repo.init().then(() => {
   server.listen(PORT, "0.0.0.0", () => {
-    console.log(`RISE 2026 registration API (${repo.kind}) listening on port ${PORT}`)
+    console.log(`RISE 2027 registration API (${repo.kind}) listening on port ${PORT}`)
   })
 })

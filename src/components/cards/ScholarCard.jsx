@@ -10,19 +10,19 @@ export default function ScholarCard({ person, onReadMore }) {
       variant="glass"
       padding="none"
       interactive
-      className="flex min-h-[26rem] flex-col items-center px-5 py-7 text-center"
+      className="flex min-h-[24rem] flex-col p-5"
     >
-      <div className="mb-4 flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 border-[#c7b3e4] bg-[#ded1ec] font-display text-2xl font-bold text-accent">
+      <div className="mb-4 flex aspect-square w-full items-center justify-center overflow-hidden rounded-md bg-[#f4f0f9] font-display text-2xl font-bold text-accent">
         {person.photo ? (
-          <img src={assetUrl(person.photo)} alt={person.name} className="h-full w-full object-cover" />
+          <img src={person.portrait || assetUrl(person.photo)}
+            loading="lazy" alt={person.name} className="h-full w-full object-cover" />
         ) : (
           person.initials || "?"
         )}
       </div>
 
-      <h3 className="font-display text-lg font-bold tracking-[-0.02em] text-ink">{person.name}</h3>
-      <p className="mt-0.5 text-sm font-medium text-accent">{person.role}</p>
-      <p className="mt-0.5 mb-3 font-mono text-[11px] tracking-wider text-muted uppercase">{person.department}</p>
+      <h3 className="font-display text-xl font-bold tracking-[-0.02em] text-ink">{person.name}</h3>
+      <p className="mt-0.5 text-sm mb-3 text-muted">{person.role}</p>
 
       {person.about ? (
         <div className="mb-4 w-full flex-1 text-left">
@@ -54,7 +54,7 @@ export default function ScholarCard({ person, onReadMore }) {
                 aria-label={`${person.name} ${type}`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-rule bg-paper text-muted transition hover:border-accent hover:bg-[#eee6f8] hover:text-accent"
+                className="flex size-11 items-center justify-center rounded-full bg-[#f4f0f9] text-ink transition hover:bg-ink hover:text-white"
               >
                 {icon}
               </a>

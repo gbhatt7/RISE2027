@@ -2,15 +2,15 @@
 
 @theme {
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-  --font-display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --font-display: "Outfit", "Inter", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --color-paper: #f6f4f8;
-  --color-panel: #fdfcfe;
-  --color-ink: #1d1726;
+  --color-paper: #ffffff;
+  --color-panel: #ffffff;
+  --color-ink: #241c30;
   --color-muted: #554e61;
   --color-accent: #5a358b;
   --color-accent-bright: #7047a3;
-  --color-rule: #dcd5e4;
+  --color-rule: #d9d3e3;
 }
 
 @layer base {
@@ -129,33 +129,245 @@ dialog::backdrop {
 
 .form-control {
   width: 100%;
-  min-height: 3rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--color-rule);
-  background: var(--color-panel);
-  padding: 0.75rem 1rem;
-  font-size: max(1rem, 0.9375rem);
+  height: 3.25rem;
+  border-radius: 0.5rem;
+  border: 1px solid #b9b0c6;
+  background-color: var(--color-panel);
+  padding: 0 1rem;
+  font-size: 1rem;
   color: var(--color-ink);
   outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+/* Same box for selects in every browser, with our own arrow */
+select.form-control {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 2.75rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23241c30' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
+  background-position: right 1rem center;
+  background-repeat: no-repeat;
+  background-size: 1.1rem;
 }
 
 .form-control::placeholder {
-  color: #8c8399;
+  color: #7a7187;
+}
+
+.form-control:hover {
+  border-color: var(--color-ink);
 }
 
 .form-control:focus-visible {
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px rgba(90, 53, 139, 0.14);
+  box-shadow: 0 0 0 3px rgba(90, 53, 139, 0.2);
 }
 
-.form-control:user-invalid {
-  border-color: #e11d48;
+.form-control[aria-invalid="true"] {
+  border-color: #b3123f;
+}
+
+/* Entry pass ------------------------------------------------------------------- */
+.pass-ticket {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid #b9b0c6;
+  background: #ffffff;
+  color: #241c30;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.pass-main {
+  display: grid;
+  gap: 1.75rem;
+  padding: 1.5rem;
+}
+
+.pass-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.pass-host {
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: #574f64;
+}
+
+.pass-name {
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 2.1rem;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.pass-role {
+  margin-top: 0.45rem;
+  font-size: 1.05rem;
+}
+
+.pass-org {
+  color: #574f64;
+}
+
+.pass-facts {
+  display: grid;
+  gap: 0.75rem 1.5rem;
+  border-top: 1px solid #d9d3e3;
+  padding-top: 1rem;
+}
+
+.pass-facts dt,
+.pass-label {
+  font-size: 0.8125rem;
+  color: #574f64;
+}
+
+.pass-facts dd {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.pass-stub {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  border-top: 6px solid #ffc021;
+  background: #1b1233;
+  padding: 1.5rem;
+  color: #ffffff;
+}
+
+.pass-stub-title {
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.pass-stub .pass-label {
+  color: #cfc5e6;
+}
+
+.pass-id {
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.pass-status {
+  align-self: flex-start;
+  border-radius: 99px;
+  background: #ffc021;
+  padding: 0.35rem 0.8rem 0.4rem;
+  color: #241c30;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.pass-status-paid {
+  background: #9fe3c2;
+}
+
+@media (min-width: 640px), print {
+  .pass-ticket {
+    grid-template-columns: minmax(0, 1fr) 250px;
+  }
+
+  .pass-main {
+    padding: 1.75rem 3.25rem 1.75rem 1.75rem;
+  }
+
+  .pass-facts {
+    gap: 0.5rem;
+  }
+
+  .pass-facts > div {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+
+  /* The stub leans like the line on the home page */
+  .pass-stub {
+    position: relative;
+    z-index: 0;
+    margin-left: -30px;
+    border: 0;
+    background: none;
+    padding: 1.75rem 1.5rem 1.75rem 3.6rem;
+  }
+
+  .pass-stub::before,
+  .pass-stub::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: #ffc021;
+    clip-path: polygon(30px 0, 100% 0, 100% 100%, 0 100%);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .pass-stub::after {
+    left: 5px;
+    background: #1b1233;
+  }
+}
+
+.pass-print {
+  display: none;
+}
+
+@page {
+  margin: 14mm;
+}
+
+@media print {
+  .print-pass-only,
+  .print-pass-only body {
+    min-height: 0;
+    background: #ffffff !important;
+  }
+
+  .print-pass-only body > *:not(.pass-print) {
+    display: none !important;
+  }
+
+  .print-pass-only .pass-print {
+    display: block;
+    width: 178mm;
+    max-width: 100%;
+    margin: 0 auto;
+    break-inside: avoid;
+    color: #241c30;
+  }
+
+  .pass-print-note {
+    margin-top: 5mm;
+    font-size: 10pt;
+    color: #574f64;
+  }
 }
 
 .responsive-table-wrapper {
   container-type: inline-size;
-  scrollbar-gutter: stable;
 }
 
 @container (width < 720px) {
@@ -192,11 +404,8 @@ dialog::backdrop {
   .responsive-table th::before,
   .responsive-table td::before {
     content: attr(data-label);
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: 0.8125rem;
+    font-weight: 500;
     color: var(--color-muted);
     flex-shrink: 0;
   }

@@ -3,6 +3,8 @@ export const EVENT_DATE_LABEL = "14 March 2027"
 export const EVENT_DATE_LONG = "Sunday, March 14, 2027"
 export const EVENT_VENUE_LABEL = "IIIT-Bangalore Campus"
 export const REGISTRATION_FEE = 99
+/** UPI ID that receives the fee, e.g. "rise@okaxis". Leave empty until it is confirmed: nothing is shown. */
+export const PAYMENT_UPI_ID = ""
 
 export const EXTERNAL_LINKS = {
   calendar:
@@ -11,6 +13,7 @@ export const EXTERNAL_LINKS = {
   iiitbWebsite: "https://www.iiitb.ac.in",
   iiitbMsr: "https://www.iiitb.ac.in/ms-by-research-scholars",
   iiitbPhd: "https://www.iiitb.ac.in/research-scholars",
+  iiitbIntegratedPhd: "https://www.iiitb.ac.in/integrated-phd-scholars",
   summerInternship: "https://iiitb.ac.in/summer-internship",
   msPhdAdmissions: "https://iiitb.ac.in/courses/master-of-science-by-researchdoctor-of-philosophy",
   contactEmail: "rise@iiitb.ac.in",
@@ -24,21 +27,20 @@ export const NAV_PAGE_LINKS = [
 ]
 
 export const NAV_SECTION_LINKS = [
-  { to: "/#about", label: "About" },
-  { to: "/#schedule", label: "Programme" },
-  { to: "/#workshops", label: "Workshops" },
-  { to: "/#gallery", label: "Gallery" },
-  { to: "/#faq", label: "FAQ" },
+  { to: "/#v2-about", label: "About" },
+  { to: "/#v2-programme", label: "Programme" },
+  { to: "/#v2-programme", label: "Workshops" },
+  { to: "/#v2-about", label: "Gallery" },
+  { to: "/#v2-visit", label: "FAQ" },
 ]
 
 export const FOOTER_QUICK_LINKS = [
   { to: "/", label: "Home" },
   { to: "/register", label: "Register" },
-  { to: "/#schedule", label: "Programme" },
-  { to: "/#workshops", label: "Workshops" },
+  { to: "/#v2-programme", label: "Programme" },
+  { to: "/#v2-programme", label: "Workshops" },
   { to: "/labs", label: "Our Labs" },
   { to: "/people", label: "People" },
-  { to: "/v2", label: "V2 Design Preview" },
   { to: "/admin", label: "Admin Mode" },
 ]
 
@@ -49,8 +51,8 @@ export const ABOUT_STATS = [
 ]
 
 export const HERO_SHORTCUTS = [
-  { to: "/#schedule", number: "01", title: "Programme", text: "Keynote and schedule" },
-  { to: "/#workshops", number: "02", title: "Workshops", text: "Six research tracks" },
+  { to: "/#v2-programme", number: "01", title: "Programme", text: "Keynote and schedule" },
+  { to: "/#v2-programme", number: "02", title: "Workshops", text: "Six research tracks" },
   { to: "/labs", number: "03", title: "Research Labs", text: "20+ centres & labs" },
 ]
 
@@ -77,15 +79,15 @@ export const GALLERY_PHOTOS = [
 ]
 
 export const DESIGNATION_OPTIONS = [
-  { value: "student", label: "Student", description: "UG, PG, or PhD scholar" },
-  { value: "academia", label: "Academia", description: "Faculty or academic researcher" },
-  { value: "industry", label: "Industry", description: "Corporate, startup, or practitioner" },
+  { value: "student", label: "Student", description: "UG, PG or PhD" },
+  { value: "academia", label: "Academia", description: "Faculty or researcher" },
+  { value: "industry", label: "Industry", description: "Company or startup" },
 ]
 
 export const STUDENT_DEGREES = [
-  { value: "UG", label: "UG — Undergraduate (B.Tech / B.E. / B.Sc)" },
-  { value: "PG", label: "PG — Postgraduate (M.Tech / M.S. / M.Sc / MCA)" },
-  { value: "PhD", label: "PhD — Doctoral Scholar" },
+  { value: "UG", label: "Undergraduate (B.Tech, B.E., B.Sc)" },
+  { value: "PG", label: "Postgraduate (M.Tech, M.S., M.Sc, MCA)" },
+  { value: "PhD", label: "PhD scholar" },
 ]
 
 export const SPECIALIZATION_SUGGESTIONS = [
@@ -100,7 +102,7 @@ export const SPECIALIZATION_SUGGESTIONS = [
 ]
 
 export const PAYMENT_METHODS = [
-  { value: "upi", label: "UPI", description: "GPay, PhonePe, Paytm, BHIM" },
-  { value: "card", label: "Card", description: "Credit or Debit Card" },
-  { value: "netbanking", label: "Net Banking", description: "Major Indian banks" },
+  { value: "upi", label: "UPI" },
+  { value: "card", label: "Card" },
+  { value: "netbanking", label: "Net banking" },
 ]

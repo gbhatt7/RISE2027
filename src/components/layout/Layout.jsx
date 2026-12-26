@@ -1,7 +1,8 @@
 import { useEffect } from "react"
 import { useLocation } from "react-router-dom"
-import Footer from "./Footer"
-import Navbar from "./Navbar"
+import V2Footer from "../../v2/V2Footer"
+import V2Navbar from "../../v2/V2Navbar"
+import "../../v2/v2.css"
 
 function ScrollManager() {
   const { pathname, hash } = useLocation()
@@ -20,14 +21,14 @@ function ScrollManager() {
   return null
 }
 
-/** Shared application shell wrapping navigation, routed content, and footer. */
+/** Shell for the inner pages, sharing the home page's header and footer. */
 export default function Layout({ children }) {
   return (
-    <div className="page-mesh min-h-svh text-ink">
+    <div className="v2-page v2-day min-h-svh">
       <ScrollManager />
-      <Navbar />
+      <V2Navbar inner />
       <main>{children}</main>
-      <Footer />
+      <V2Footer />
     </div>
   )
 }

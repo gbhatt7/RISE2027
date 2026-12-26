@@ -96,9 +96,10 @@ class JsonRegistrationRepository {
     return this.#readAll()
   }
 
-  async count() {
+  /** Next registration number: one above the highest ever used, so removing a record never repeats an ID. */
+  async nextNumber() {
     const all = await this.#readAll()
-    return all.length
+    return all.reduce((max, r) => Math.max(max, Number(String(r.registrationId).split("-").pop()) || 0), 1000) + 1
   }
 
   async findById(id) {

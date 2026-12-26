@@ -161,7 +161,7 @@ export default function Admin() {
     {
       key: "registrationId",
       label: "Reg ID",
-      render: (row) => <span className="font-mono text-xs font-semibold text-accent">{row.registrationId}</span>,
+      render: (row) => <span className="text-xs font-semibold text-accent tabular-nums">{row.registrationId}</span>,
     },
     {
       key: "name",
@@ -208,7 +208,7 @@ export default function Admin() {
     },
     {
       key: "payment",
-      label: "Payment Confirmed",
+      label: "Payment received",
       render: (row) => {
         const confirmed =
           row.paymentConfirmed !== undefined ? Boolean(row.paymentConfirmed) : row.paymentStatus === "paid"
@@ -229,10 +229,12 @@ export default function Admin() {
                     : "border-amber-300 bg-amber-50 text-amber-800"
                 }`}
               >
-                {confirmed ? `₹${row.amount} · Paid` : `₹${row.amount} · Pending`}
+                {confirmed ? `₹${row.amount} paid` : `₹${row.amount} pending`}
               </span>
             </label>
-            <p className="font-mono text-[0.7rem] text-muted">{row.paymentMethod?.toUpperCase()}</p>
+            <p className="text-[13px] text-muted">
+              {[{ upi: "UPI", card: "Card", netbanking: "Net banking" }[row.paymentMethod], row.paymentRef].filter(Boolean).join(", ")}
+            </p>
           </div>
         )
       },
@@ -245,14 +247,14 @@ export default function Admin() {
           <button
             type="button"
             onClick={() => setSelected(row)}
-            className="cursor-pointer rounded-lg border border-rule bg-paper px-2.5 py-1 text-xs font-semibold text-ink hover:border-accent hover:text-accent"
+            className="cursor-pointer rounded-lg border border-rule bg-paper min-h-9 px-3 text-sm font-semibold text-ink hover:border-accent hover:text-accent"
           >
             View
           </button>
           <button
             type="button"
             onClick={() => handleDelete(row)}
-            className="cursor-pointer rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+            className="cursor-pointer rounded-lg border border-rose-200 bg-rose-50 min-h-9 px-3 text-sm font-semibold text-rose-700 hover:bg-rose-100"
           >
             Remove
           </button>
@@ -264,24 +266,21 @@ export default function Admin() {
   return (
     <>
       <PageHero
-        eyebrow="Organizer Dashboard"
-        title="RISE 2027"
-        accent="Admin Mode"
-        subtitle="View all registered participants, verify payment confirmations, search with jQuery, and export records"
+        title="Admin"
+        subtitle="View registrations, confirm payments and export records."
       />
 
       <Section surface="solid" spacing="md">
         {!token ? (
           <Container size="sm" className="max-w-md">
             <Box variant="glass" radius="2xl" padding="xl">
-              <Badge className="mb-3">Organizer Access</Badge>
-              <h2 className="font-display text-2xl font-bold text-ink">Enter Admin Mode</h2>
+              <h2 className="font-display text-2xl font-bold text-ink">Organiser sign-in</h2>
               <p className="mt-2 text-sm text-muted">
-                Sign in with the organizer passcode to pull all participant records into local cache and export data.
+                Enter the organiser passcode to see registrations.
               </p>
 
               <form onSubmit={handleLogin} className="mt-6 space-y-5">
-                <FormField label="Admin Passcode" hint="Default organizer passcode: RISE2026ADMIN" required error={authError}>
+                <FormField label="Passcode" required error={authError}>
                   {({ id, describedBy, invalid }) => (
                     <div className="flex gap-2">
                       <input
@@ -294,14 +293,13 @@ export default function Admin() {
                         onChange={(e) => setPasscode(e.target.value)}
                         aria-invalid={invalid ? "true" : "false"}
                         aria-describedby={describedBy}
-                        placeholder="Enter admin passcode"
                         className="form-control"
                       />
                       <button
                         type="button"
                         aria-pressed={showPasscode}
                         onClick={() => setShowPasscode((v) => !v)}
-                        className="shrink-0 cursor-pointer rounded-xl border border-rule bg-paper px-4 text-xs font-semibold text-ink hover:border-accent"
+                        className="shrink-0 cursor-pointer rounded-lg border border-[#b9b0c6] bg-paper px-4 text-[15px] font-semibold text-ink hover:border-accent"
                       >
                         {showPasscode ? "Hide" : "Show"}
                       </button>
@@ -309,7 +307,7 @@ export default function Admin() {
                   )}
                 </FormField>
                 <Button type="submit" disabled={authLoading} className="w-full">
-                  {authLoading ? "Verifying..." : "Open Admin Dashboard"}
+                  {authLoading ? "Signing in" : "Sign in"}
                 </Button>
               </form>
             </Box>
@@ -318,11 +316,8 @@ export default function Admin() {
           <div className="space-y-8">
             <Box variant="highlight" radius="lg" padding="md" className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-3">
-                <Badge variant="pill" className="border-emerald-300 bg-emerald-50 text-emerald-700">
-                  ADMIN MODE ACTIVE
-                </Badge>
-                <span className="text-xs font-medium text-muted">
-                  Source: {dataSource === "api" ? "Server API + Local Cache" : "Local Browser Storage"}
+                <span className="font-medium text-ink">
+                  {dataSource === "api" ? "Live data from the registration server" : "Showing records saved in this browser only"}
                 </span>
               </div>
               <div className="flex flex-wrap gap-2.5">
@@ -332,7 +327,7 @@ export default function Admin() {
                   disabled={filtered.length === 0}
                   className="px-5 py-2.5 text-sm"
                 >
-                  Export All to CSV ({filtered.length})
+                  Export CSV ({filtered.length})
                 </Button>
                 <Button
                   variant="secondary"
@@ -343,34 +338,34 @@ export default function Admin() {
                   Export JSON
                 </Button>
                 <Button variant="secondary" onClick={() => loadData(token)} disabled={loading} className="px-4 py-2.5 text-sm">
-                  {loading ? "Refreshing..." : "Refresh"}
+                  {loading ? "Refreshing" : "Refresh"}
                 </Button>
                 <Button
                   variant="ghost"
                   onClick={handleLogout}
                   className="border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 hover:text-rose-800"
                 >
-                  Exit Admin Mode
+                  Sign out
                 </Button>
               </div>
             </Box>
 
             <Grid cols={4} gap="md">
-              <StatCard value={stats.total} label="Total Participants" />
-              <StatCard value={`₹${stats.revenue}`} label={`Paid (${stats.paidCount}) · Pending (${stats.unpaidCount})`} />
-              <StatCard value={stats.students} label={`Students (UG ${stats.ug} · PG ${stats.pg} · PhD ${stats.phd})`} />
-              <StatCard value={stats.academia + stats.industry} label={`Academia (${stats.academia}) & Industry (${stats.industry})`} />
+              <StatCard value={stats.total} label="Registrations" />
+              <StatCard value={`₹${stats.revenue}`} label={`Received: ${stats.paidCount} paid, ${stats.unpaidCount} pending`} />
+              <StatCard value={stats.students} label={`Students: ${stats.ug} UG, ${stats.pg} PG, ${stats.phd} PhD`} />
+              <StatCard value={stats.academia + stats.industry} label={`${stats.academia} academia, ${stats.industry} industry`} />
             </Grid>
 
             <search>
-              <div className="flex flex-col gap-3 rounded-2xl border border-rule bg-panel p-4 shadow-xs lg:flex-row lg:items-center">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
                 <JQuerySearchBar
                   records={participants}
                   value={query}
                   onQueryChange={setQuery}
                   onFilterResults={setSearchMatches}
                   ariaLabel="Search participants"
-                  placeholder="jQuery Search: name, email, mobile, Reg ID, specialization, paid/pending..."
+                  placeholder="Search name, email, mobile or ID"
                 />
                 <label className="lg:w-44">
                   <span className="sr-only">Filter by designation</span>
@@ -379,20 +374,20 @@ export default function Admin() {
                     onChange={(e) => setDesignationFilter(e.target.value)}
                     className="form-control"
                   >
-                    <option value="all">All Designations</option>
+                    <option value="all">Everyone</option>
                     <option value="student">Student</option>
                     <option value="academia">Academia</option>
                     <option value="industry">Industry</option>
                   </select>
                 </label>
-                <label className="lg:w-36">
+                <label className="lg:w-44">
                   <span className="sr-only">Filter by degree</span>
                   <select
                     value={degreeFilter}
                     onChange={(e) => setDegreeFilter(e.target.value)}
                     className="form-control"
                   >
-                    <option value="all">All Degrees</option>
+                    <option value="all">Any degree</option>
                     <option value="UG">UG</option>
                     <option value="PG">PG</option>
                     <option value="PhD">PhD</option>
@@ -405,8 +400,8 @@ export default function Admin() {
                     onChange={(e) => setPaymentFilter(e.target.value)}
                     className="form-control"
                   >
-                    <option value="all">All Payments</option>
-                    <option value="paid">Paid Confirmed</option>
+                    <option value="all">Any payment</option>
+                    <option value="paid">Paid</option>
                     <option value="pending">Pending</option>
                   </select>
                 </label>
@@ -420,14 +415,14 @@ export default function Admin() {
             ) : null}
 
             <DataTable
-              caption="RISE 2027 Registered Participants"
+              caption="RISE 2027 registrations"
               captionId="participants-table-caption"
               columns={columns}
               rows={filtered}
               emptyMessage={
                 participants.length === 0
                   ? "No registrations yet. Participants who complete the registration form will appear here."
-                  : "No participants match the current jQuery search or filters."
+                  : "No participants match this search."
               }
             />
           </div>

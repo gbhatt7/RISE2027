@@ -1,8 +1,8 @@
 import { cn } from "../../utils"
 
 const VARIANTS = {
-  blue: "rounded-md border border-[#d4c6e8] bg-[#f2ecfa] px-2.5 py-1 text-xs font-medium text-accent",
-  pill: "rounded-full border border-[#d4c6e8] bg-[#f2ecfa] px-3 py-1 font-mono text-xs font-medium text-accent",
+  blue: "rounded-md bg-[#f4f0f9] px-2.5 py-1 text-xs font-medium text-accent",
+  pill: "rounded-full border border-[#d4c6e8] bg-[#f2ecfa] px-3 py-1 text-xs font-medium text-accent",
   subtle: "inline-flex items-center gap-1.5 rounded-full border border-rule bg-paper px-3 py-1 text-xs text-muted",
 }
 

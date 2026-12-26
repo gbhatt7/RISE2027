@@ -5,7 +5,10 @@ const STORAGE_USER_KEY = "rise2026_current_user"
 const STORAGE_USER_TOKEN_KEY = "rise2026_user_token"
 const STORAGE_ADMIN_KEY = "rise2026_admin_session"
 const STORAGE_ADMIN_CACHE_KEY = "rise2026_admin_cache"
-const LOCAL_ADMIN_PASSCODE = import.meta.env.VITE_ADMIN_PASSCODE || "RISE2026ADMIN"
+const LOCAL_ADMIN_PASSCODE = import.meta.env.VITE_ADMIN_PASSCODE || ""
+
+/** Without the API, records can be kept in the browser for local development only, never on the live site. */
+const OFFLINE_MODE = import.meta.env.DEV
 
 function readLocalRecords() {
   try {
@@ -130,6 +133,10 @@ async function apiFetch(path, options = {}) {
 }
 
 function isNetworkOrUnavailable(error) {
+  return OFFLINE_MODE && isUnavailable(error)
+}
+
+function isUnavailable(error) {
   return (
     error.message === "API_UNAVAILABLE" ||
     error instanceof TypeError ||
@@ -150,8 +157,8 @@ export async function createRegistration(payload) {
     return { registration: data.registration, source: "api" }
   } catch (error) {
     if (!isNetworkOrUnavailable(error)) {
-      if (error.status === 409 && error.payload?.registration) {
-        saveUserSession(error.payload.registration, error.payload.userToken)
+      if (isUnavailable(error)) {
+        throw new Error("Registration is unavailable right now and nothing was saved. Please try again in a few minutes.")
       }
       throw error
     }
@@ -160,18 +167,15 @@ export async function createRegistration(payload) {
     const email = String(payload.email || "").trim().toLowerCase()
     const duplicate = records.find((r) => r.email.toLowerCase() === email)
     if (duplicate) {
-      saveUserSession(duplicate, `local-user:${duplicate.id}`)
-      const err = new Error("This email is already registered for RISE 2026. Opening your profile pass.")
+      const err = new Error("This email is already registered. Open your pass with your email and mobile number.")
       err.status = 409
-      err.payload = { registration: duplicate }
       throw err
     }
 
-    const paymentConfirmed = payload.paymentConfirmed === undefined ? true : Boolean(payload.paymentConfirmed)
     const now = new Date().toISOString()
     const record = {
       id: crypto.randomUUID(),
-      registrationId: `RISE26-${1001 + records.length}`,
+      registrationId: `RISE27-${1001 + records.length}`,
       name: String(payload.name || "").trim(),
       email,
       mobile: String(payload.mobile || "").trim(),
@@ -183,9 +187,9 @@ export async function createRegistration(payload) {
       paymentMethod: payload.paymentMethod,
       paymentRef: String(payload.paymentRef || "").trim(),
       amount: REGISTRATION_FEE,
-      paymentConfirmed,
-      paymentStatus: paymentConfirmed ? "paid" : "pending",
-      transactionId: `TXN-RISE26-${Date.now().toString(36).toUpperCase()}`,
+      paymentConfirmed: false,
+      paymentStatus: "pending",
+      transactionId: `TXN-RISE27-${Date.now().toString(36).toUpperCase()}`,
       createdAt: now,
       updatedAt: now,
     }
@@ -206,7 +210,10 @@ export async function loginUserProfile({ email, mobile, registrationId }) {
     saveUserSession(data.registration, data.userToken)
     return { registration: data.registration, source: "api" }
   } catch (error) {
-    if (!isNetworkOrUnavailable(error)) throw error
+    if (!isNetworkOrUnavailable(error)) {
+      if (isUnavailable(error)) throw new Error("We could not reach the registration server. Please try again in a few minutes.")
+      throw error
+    }
 
     const records = readLocalRecords()
     const cleanEmail = String(email || "").trim().toLowerCase()
@@ -263,8 +270,11 @@ export async function adminLogin(passcode) {
     saveAdminToken(data.token)
     return { token: data.token, source: "api" }
   } catch (error) {
-    if (!isNetworkOrUnavailable(error)) throw error
-    if (passcode !== LOCAL_ADMIN_PASSCODE) {
+    if (!isNetworkOrUnavailable(error)) {
+      if (isUnavailable(error)) throw new Error("The registration server is not reachable.")
+      throw error
+    }
+    if (!LOCAL_ADMIN_PASSCODE || passcode !== LOCAL_ADMIN_PASSCODE) {
       throw new Error("Invalid admin passcode.")
     }
     const token = "local-admin-session"
@@ -426,14 +436,14 @@ export function exportParticipantsCsv(participants) {
     ]
   })
   const csv = `\uFEFF${[headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`
-  triggerDownload(csv, `rise-2026-participants-${new Date().toISOString().slice(0, 10)}.csv`, "text/csv;charset=utf-8")
+  triggerDownload(csv, `rise-2027-participants-${new Date().toISOString().slice(0, 10)}.csv`, "text/csv;charset=utf-8")
 }
 
 export function exportParticipantsJson(participants) {
   const json = `${JSON.stringify(participants, null, 2)}\n`
   triggerDownload(
     json,
-    `rise-2026-participants-${new Date().toISOString().slice(0, 10)}.json`,
+    `rise-2027-participants-${new Date().toISOString().slice(0, 10)}.json`,
     "application/json;charset=utf-8",
   )
 }

@@ -3,7 +3,7 @@ import { cn } from "../../utils"
 const SIZES = {
   sm: "max-w-3xl",
   md: "max-w-5xl",
-  lg: "max-w-[1360px]",
+  lg: "max-w-[1256px]",
 }
 
 /** Centered responsive max-width container. */

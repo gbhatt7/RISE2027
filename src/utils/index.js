@@ -41,16 +41,3 @@ export function getCountdownParts(targetTimestamp, now = Date.now()) {
 export function sortByName(items) {
   return [...items].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))
 }
-
-/** Filter scholars across name, role, department, and bio text. */
-export function filterScholars(scholars, query) {
-  const needle = query.trim().toLowerCase()
-  if (!needle) return scholars
-  return scholars.filter((person) =>
-    [person.name, person.role, person.department, person.about]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase()
-      .includes(needle),
-  )
-}

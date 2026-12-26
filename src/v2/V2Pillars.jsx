@@ -1,71 +1,66 @@
-/** Ownlea-inspired 3-column crisp geometric illustration grid. */
+import { useState } from "react"
+import { Link } from "react-router-dom"
+import { PILLAR_READINGS } from "./theme"
+
 const PILLARS = [
   {
     title: "AI & Data Science",
-    description:
-      "Multimodal perception, 3D vision-language models, speech recognition for Indian languages, and scalable neuro-symbolic AI.",
-    svg: (
-      <svg viewBox="0 0 120 120" className="h-24 w-24" fill="none" aria-hidden="true">
-        <polygon points="60,18 96,38 60,58 24,38" fill="#6366f1" />
-        <polygon points="24,38 60,58 60,98 24,78" fill="#312e81" />
-        <polygon points="96,38 60,58 60,98 96,78" fill="#a5b4fc" />
-        <circle cx="60" cy="24" r="7" fill="#f59e0b" />
-      </svg>
-    ),
+    description: "Multimodal perception, 3D vision-language models, speech recognition for Indian languages, and scalable neuro-symbolic AI.",
   },
   {
     title: "Systems & Hardware",
-    description:
-      "5G/6G intelligent reflecting surfaces, custom LLM accelerators, radar sensing, wearables, and industrial robotics.",
-    svg: (
-      <svg viewBox="0 0 120 120" className="h-24 w-24" fill="none" aria-hidden="true">
-        <rect x="26" y="34" width="68" height="52" rx="10" fill="#fbbf24" />
-        <polygon points="26,44 60,22 94,44 60,64" fill="#0f172a" />
-        <circle cx="60" cy="43" r="8" fill="#38bdf8" />
-        <rect x="44" y="68" width="32" height="10" rx="4" fill="#fff" />
-      </svg>
-    ),
+    description: "5G/6G intelligent reflecting surfaces, custom LLM accelerators, radar sensing, wearables, and industrial robotics.",
   },
   {
     title: "Society & Policy",
-    description:
-      "Open digital public infrastructure (MOSIP), inclusive accessibility technologies, e-health systems, and web science ethics.",
-    svg: (
-      <svg viewBox="0 0 120 120" className="h-24 w-24" fill="none" aria-hidden="true">
-        <polygon points="22,68 48,54 74,68 48,82" fill="#f43f5e" />
-        <polygon points="48,50 74,36 100,50 74,64" fill="#3b82f6" />
-        <polygon points="46,82 72,68 98,82 72,96" fill="#10b981" />
-        <circle cx="60" cy="36" r="8" fill="#0f172a" />
-      </svg>
-    ),
+    description: "Open digital public infrastructure (MOSIP), inclusive accessibility technologies, e-health systems, and web science ethics.",
   },
 ]
 
+/** Both readings share the row. Point at, focus or press one to give it more room. */
+function PillarRow({ pillar }) {
+  const [lead, setLead] = useState(null)
+  const share = { ally: 64, adversary: 36 }[lead] ?? 50
+
+  return (
+    <article className="grid gap-x-12 gap-y-5 border-t border-slate-300 py-8 lg:grid-cols-[0.7fr_1.3fr]">
+      <div>
+        <h3 className="font-display text-[28px] leading-tight font-semibold tracking-[-0.025em]">{pillar.title}</h3>
+        <p className="mt-2.5 max-w-md leading-relaxed text-slate-700">{pillar.description}</p>
+      </div>
+      <div className="v2-pair overflow-hidden rounded-lg" style={{ "--s": share }} onPointerLeave={() => setLead(null)}>
+        {["ally", "adversary"].map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={lead === value}
+            onPointerEnter={(e) => e.pointerType === "mouse" && setLead(value)}
+            onClick={() => setLead(value)}
+            onFocus={() => setLead(value)}
+            onBlur={() => setLead(null)}
+            className={`v2-pair-side v2-pair-${value} v2-side-${value}`}
+          >
+            <span className="text-[15px] opacity-80">{value === "ally" ? "As an ally" : "As an adversary"}</span>
+            <span className="text-lg leading-snug font-medium sm:text-xl">{PILLAR_READINGS[pillar.title][value]}</span>
+          </button>
+        ))}
+      </div>
+    </article>
+  )
+}
+
 export default function V2Pillars() {
   return (
-    <section id="v2-pillars" className="mx-auto w-full max-w-[1380px] px-4 py-6 sm:px-8">
-      <div className="rounded-[28px] border border-slate-200 bg-white px-6 py-12 shadow-[0_20px_60px_rgba(15,23,42,0.04)] sm:px-12">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="font-mono text-sm font-semibold tracking-[0.14em] text-indigo-600 uppercase">
-            Research Pillars
-          </p>
-          <h2 className="mt-2 font-display text-4xl font-bold tracking-[-0.03em] text-slate-950 sm:text-[44px]">
-            Three Frontiers at IIIT-Bangalore
-          </h2>
-        </div>
-
-        <div className="mt-10 grid gap-8 md:grid-cols-3">
-          {PILLARS.map((pillar) => (
-            <article key={pillar.title} className="flex flex-col items-center rounded-2xl border border-slate-100 bg-slate-50/70 p-8 text-center transition hover:-translate-y-1 hover:border-indigo-200 hover:bg-white hover:shadow-lg">
-              <div className="mb-5">{pillar.svg}</div>
-              <h3 className="font-display text-2xl font-bold tracking-[-0.02em] text-slate-950">
-                {pillar.title}
-              </h3>
-              <p className="mt-3 text-base leading-relaxed text-slate-500">{pillar.description}</p>
-            </article>
-          ))}
-        </div>
+    <section id="v2-pillars" className="v2-wrap v2-section">
+      <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
+        <h2 className="v2-title">Research areas</h2>
+        <Link to="/labs" className="v2-button v2-button-line">
+          All research labs
+        </Link>
       </div>
+      {PILLARS.map((pillar) => (
+        <PillarRow key={pillar.title} pillar={pillar} />
+      ))}
     </section>
   )
 }

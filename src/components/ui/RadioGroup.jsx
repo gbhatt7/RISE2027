@@ -1,26 +1,14 @@
 import { useId } from "react"
 import { cn } from "../../utils"
 
-/** Accessible fieldset + visible radio card selector for 2-5 mutually exclusive choices. */
-export default function RadioGroup({ legend, name, options, value, onChange, required = false, columns = 3 }) {
+/** Fieldset of equal-width radio cards for a few exclusive choices. */
+export default function RadioGroup({ legend, name, options, value, onChange, required = false }) {
   const groupId = useId()
 
   return (
-    <fieldset className="flex flex-col gap-2.5 border-0 p-0">
-      <legend className="mb-1 text-sm font-semibold text-ink">
-        {legend}
-        {required ? (
-          <span className="ml-1 text-accent" aria-hidden="true">
-            *
-          </span>
-        ) : null}
-      </legend>
-      <div
-        className={cn(
-          "grid gap-3",
-          columns === 2 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-3",
-        )}
-      >
+    <fieldset className="min-w-0 border-0 p-0">
+      <legend className="mb-2 p-0 text-[15px] leading-5 font-semibold text-ink">{legend}</legend>
+      <div className="grid gap-3 sm:grid-cols-3">
         {options.map((option) => {
           const checked = value === option.value
           const optionId = `${groupId}-${option.value}`
@@ -29,10 +17,8 @@ export default function RadioGroup({ legend, name, options, value, onChange, req
               key={option.value}
               htmlFor={optionId}
               className={cn(
-                "flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border p-4 transition",
-                checked
-                  ? "border-accent bg-[#f2ecfa] text-ink shadow-[0_6px_18px_rgba(90,53,139,0.12)]"
-                  : "border-rule bg-panel text-muted hover:border-[#b9a9cd] hover:bg-[#f9f6fc]",
+                "flex min-h-13 cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent",
+                checked ? "border-ink bg-[#fff4d1] shadow-[inset_0_0_0_1px_#241c30]" : "border-[#b9b0c6] bg-panel hover:border-ink",
               )}
             >
               <input
@@ -43,13 +29,11 @@ export default function RadioGroup({ legend, name, options, value, onChange, req
                 checked={checked}
                 required={required}
                 onChange={() => onChange(option.value)}
-                className="mt-1 h-4 w-4 shrink-0 accent-[#5a358b]"
+                className="size-[18px] shrink-0 accent-[#241c30] outline-none"
               />
-              <span className="flex flex-col">
-                <span className="font-display text-sm font-bold text-ink">{option.label}</span>
-                {option.description ? (
-                  <span className="mt-0.5 text-xs text-muted">{option.description}</span>
-                ) : null}
+              <span className="min-w-0">
+                <span className="block leading-5 font-semibold text-ink">{option.label}</span>
+                {option.description ? <span className="mt-0.5 block text-sm leading-5 text-muted">{option.description}</span> : null}
               </span>
             </label>
           )

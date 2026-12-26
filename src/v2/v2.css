@@ -1,37 +1,8 @@
-@keyframes v2-marquee {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-.v2-marquee-track {
-  display: flex;
-  width: max-content;
-  animation: v2-marquee 28s linear infinite;
-}
-
-.v2-marquee-track-reverse {
-  display: flex;
-  width: max-content;
-  animation: v2-marquee 32s linear infinite reverse;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .v2-marquee-track,
-  .v2-marquee-track-reverse {
-    animation: none;
-  }
-}
-
 .v2-gpu-pill {
   position: fixed;
   top: 0;
   left: 50%;
   z-index: 45;
-  display: flex;
   align-items: center;
   justify-content: center;
   height: 54px;
@@ -54,9 +25,747 @@
   pointer-events: none;
   opacity: 0;
   border: 2px solid rgba(255, 255, 255, 0.92);
-  background: radial-gradient(circle at 30% 28%, #fbbf24 0%, #6366f1 56%, #1e1b4b 100%);
+  background: #5a358b;
   box-shadow:
-    0 18px 40px rgba(99, 102, 241, 0.48),
-    0 0 0 6px rgba(245, 158, 11, 0.18);
+    0 10px 26px rgba(23, 18, 42, 0.28);
   will-change: transform, opacity;
+}
+
+/* ---------------------------------------------------------------------------
+   Ally / adversary theme
+   The page is written once in slate + white. The adversary side re-maps those
+   Tailwind colour variables, so every section turns to night without its own
+   dark styles. `.v2-day` restores daylight inside a night page (photos, modal).
+--------------------------------------------------------------------------- */
+.v2-day {
+  --v2-page: #ffffff;
+  --v2-ground: #ffffff;
+  --v2-chrome: rgba(255, 255, 255, 0.95);
+  --color-white: #ffffff;
+  --color-slate-50: #f8f6fa;
+  --color-slate-100: #f4f0f9;
+  --color-slate-200: #e2dde9;
+  --color-slate-300: #cbc4d6;
+  --color-slate-400: #6f667d;
+  --color-slate-500: #625a70;
+  --color-slate-600: #574f64;
+  --color-slate-700: #463e52;
+  --color-slate-800: #372f43;
+  --color-slate-900: #2e263a;
+  --color-slate-950: #241c30;
+  --color-indigo-200: #c7d2fe;
+  --color-indigo-600: #5a358b;
+  --color-indigo-700: #5a358b;
+  --color-rose-600: #e11d48;
+  --color-rose-700: #be123c;
+  --color-amber-600: #b45309;
+}
+
+.v2-night {
+  --v2-page: #1b1233;
+  --v2-ground: #1b1233;
+  --v2-chrome: rgba(43, 31, 77, 0.95);
+  --color-white: #261a45;
+  --color-slate-50: #2e2152;
+  --color-slate-100: #38295f;
+  --color-slate-200: #4a3b75;
+  --color-slate-300: #6a5b96;
+  --color-slate-400: #a598c6;
+  --color-slate-500: #b8add4;
+  --color-slate-600: #c9c0df;
+  --color-slate-700: #dad3ea;
+  --color-slate-800: #e8e3f3;
+  --color-slate-900: #f3f0f9;
+  --color-slate-950: #ffffff;
+  --color-indigo-200: #7d68b8;
+  --color-indigo-600: #bda9ff;
+  --color-indigo-700: #d3c5ff;
+  --color-rose-600: #ff6a8d;
+  --color-rose-700: #ff8ba6;
+  --color-amber-600: #fbbf24;
+}
+
+.v2-page {
+  --font-display: "Outfit", "Inter Tight", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  background: var(--v2-page);
+  color: var(--color-slate-950);
+  transition: background-color 0.5s;
+}
+
+.v2-page.v2-night {
+  color-scheme: dark;
+}
+
+.v2-page :focus-visible {
+  outline-color: var(--color-indigo-600);
+}
+
+.v2-page .v2-gpu-pill {
+  border-color: var(--color-slate-200);
+  background: var(--v2-chrome);
+}
+
+.v2-chrome {
+  border-color: var(--color-slate-200);
+  background: var(--v2-chrome);
+}
+
+/* Header bar: the page scrolls under it, so the navigation never sits on top of content */
+.v2-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 35;
+  height: 80px;
+  border-bottom: 1px solid var(--color-slate-200);
+  background: var(--v2-page);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+.v2-head[data-dock="top"] .v2-bar {
+  opacity: 1;
+}
+
+.v2-head[data-dock="top"] .v2-gpu-pill,
+.v2-head[data-dock="top"] .v2-chrome {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.v2-head[data-dock="top"] a.v2-chrome,
+.v2-head[data-dock="top"] button.v2-chrome {
+  transition: background-color 0.15s;
+}
+
+.v2-head[data-dock="top"] .v2-chrome:hover {
+  background: var(--color-slate-100);
+}
+
+/* Disc cut on the same slant as the hero line */
+.v2-disc {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 9999px;
+  border: 2px solid var(--color-slate-950);
+  background: linear-gradient(105deg, transparent 50%, var(--color-slate-950) 50%);
+  transition: rotate 0.4s;
+}
+
+.v2-night .v2-disc {
+  rotate: 180deg;
+}
+
+
+/* Shared pieces ---------------------------------------------------------------- */
+.v2-wrap {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1320px;
+  padding-inline: 1rem;
+}
+
+.v2-section {
+  padding-block: 5rem;
+}
+
+@media (min-width: 640px) {
+  .v2-wrap {
+    padding-inline: 2rem;
+  }
+
+  .v2-section {
+    padding-block: 7rem;
+  }
+}
+
+.v2-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 4.6vw, 4rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+/* Yellow is the ally, plum the adversary: the same pair as the headline. */
+.v2-side-ally {
+  background: #ffc021;
+  color: #241c30;
+}
+
+.v2-side-adversary {
+  background: #8a1c4f;
+  color: #ffffff;
+}
+
+/* Chunky keys that press down, like the objects on the floor */
+.v2-key {
+  --edge: #b67d00;
+  --face: #ffc021;
+  --type: #241c30;
+  --depth: 0.09em;
+  display: inline-block;
+  cursor: pointer;
+  border-radius: 0.14em;
+  padding: 0 0.17em 0.07em;
+  background: var(--face);
+  color: var(--type);
+  box-shadow: 0 var(--depth) 0 var(--edge);
+  line-height: 1.02;
+  letter-spacing: inherit;
+  transform: translateY(calc(var(--depth) * -1));
+  transition: transform 0.14s, box-shadow 0.14s;
+}
+
+.v2-key:hover {
+  --depth: 0.13em;
+}
+
+.v2-key[aria-pressed="true"],
+.v2-key:active {
+  --depth: 0.02em;
+}
+
+.v2-key-adversary {
+  --face: #8a1c4f;
+  --edge: #4f0c2b;
+  --type: #ffffff;
+}
+
+.v2-key-big {
+  --depth: 5px;
+  min-height: 80px;
+  border-radius: 8px;
+  padding: 0 0.5rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 5.4vw, 1.8rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.v2-key-big:hover {
+  --depth: 8px;
+}
+
+.v2-key-big:active {
+  --depth: 2px;
+}
+
+.v2-button {
+  display: inline-flex;
+  min-height: 48px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border-radius: 99px;
+  border: 2px solid var(--color-slate-950);
+  background: var(--color-slate-950);
+  padding: 0 1.5rem;
+  color: var(--v2-page);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.v2-button:hover {
+  border-color: var(--color-indigo-600);
+  background: var(--color-indigo-600);
+}
+
+.v2-button-line {
+  background: transparent;
+  color: var(--color-slate-950);
+}
+
+.v2-button-line:hover {
+  color: var(--v2-page);
+}
+
+.v2-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.75rem;
+  border-bottom: 1px solid var(--color-slate-300);
+}
+
+.v2-tabs button {
+  min-height: 48px;
+  cursor: pointer;
+  margin-bottom: -1px;
+  border-bottom: 3px solid transparent;
+  color: var(--color-slate-600);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 639px) {
+  /* Sections have less padding here, so leave room for the header bar */
+  html {
+    scroll-padding-top: 28px;
+  }
+
+  .v2-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    overscroll-behavior-x: contain;
+  }
+
+  .v2-tabs button {
+    flex: none;
+    white-space: nowrap;
+    margin-bottom: 0;
+  }
+}
+
+.v2-tabs button:hover {
+  color: var(--color-slate-950);
+}
+
+.v2-tabs button[aria-pressed="true"] {
+  border-color: var(--color-indigo-600);
+  color: var(--color-slate-950);
+}
+
+.v2-input {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 8px;
+  border: 1px solid var(--color-slate-400);
+  background: var(--color-white);
+  padding: 0 0.9rem;
+  color: var(--color-slate-950);
+}
+
+.v2-input::placeholder {
+  color: var(--color-slate-500);
+}
+
+.v2-option {
+  display: flex;
+  cursor: pointer;
+  flex-direction: column;
+  border-radius: 8px;
+  border: 1px solid var(--color-slate-300);
+  padding: 1.1rem 1.25rem 1.25rem;
+  text-align: left;
+}
+
+.v2-option:hover {
+  border-color: var(--color-slate-950);
+}
+
+.v2-option[aria-checked="true"] {
+  border-color: #ffc021;
+  background: #fff4d1;
+  color: #241c30;
+  --color-slate-600: #574f64;
+  --color-slate-700: #463e52;
+  box-shadow: inset 0 0 0 1px #ffc021;
+}
+
+.v2-radio {
+  margin-top: 3px;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 99px;
+  border: 1.5px solid var(--color-slate-400);
+}
+
+[aria-checked="true"] > span > .v2-radio {
+  border: 6px solid #241c30;
+}
+
+.v2-segment {
+  display: flex;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px solid var(--color-slate-300);
+}
+
+.v2-segment button {
+  min-height: 44px;
+  flex: 1;
+  cursor: pointer;
+  padding: 0 1rem;
+  color: var(--color-slate-700);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.v2-segment button + button {
+  border-left: 1px solid var(--color-slate-300);
+}
+
+.v2-segment button:hover {
+  background: var(--color-slate-100);
+}
+
+.v2-segment button[aria-pressed="true"] {
+  background: var(--color-slate-300);
+  color: var(--color-slate-950);
+}
+
+.v2-segment button[data-value="ally"][aria-pressed="true"] {
+  background: #ffc021;
+  color: #241c30;
+}
+
+.v2-segment button[data-value="adversary"][aria-pressed="true"] {
+  background: #8a1c4f;
+  color: #ffffff;
+}
+
+/* A scene split between light and dark; --p follows the pointer */
+.v2-split-scene {
+  --at: var(--p, var(--rest));
+  position: relative;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.v2-split-scene img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.v2-split-scene img + img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+  background: #1b1233;
+  clip-path: polygon(calc(var(--at) * 1% + 9%) 0, 120% 0, 120% 100%, calc(var(--at) * 1% - 9%) 100%);
+  transition: clip-path 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.v2-split-scene:hover img + img {
+  transition-duration: 0.08s;
+}
+
+/* Research floor ------------------------------------------------------------- */
+.v2-hero {
+  --slant: 30px;
+  --hy: 0.665;
+  height: max(100svh, 1120px);
+  background: #ffffff;
+}
+
+/* Everything right of the line. The 3D world applies the same line to its own pixels. */
+.v2-split {
+  clip-path: polygon(
+    calc(var(--x) * 1% + var(--slant)) 0,
+    calc(100% + 400px) 0,
+    calc(100% + 400px) 100%,
+    calc(var(--x) * 1% - var(--slant)) 100%
+  );
+}
+
+.v2-line {
+  background: #ffc021;
+  clip-path: polygon(
+    calc(var(--x) * 1% + var(--slant) - 1.5px) 0,
+    calc(var(--x) * 1% + var(--slant) + 1.5px) 0,
+    calc(var(--x) * 1% - var(--slant) + 1.5px) 100%,
+    calc(var(--x) * 1% - var(--slant) - 1.5px) 100%
+  );
+}
+
+.v2-grip {
+  position: absolute;
+  top: calc(var(--hy) * 100%);
+  left: calc(var(--x) * 1% + var(--slant) * (1 - 2 * var(--hy)));
+  width: 60px;
+  height: 60px;
+  translate: -50% -50%;
+  cursor: ew-resize;
+  border-radius: 99px;
+  background: #ffffff;
+  padding: 3px;
+  box-shadow: 0 6px 18px rgba(27, 18, 51, 0.35);
+  touch-action: none;
+  transition: scale 0.16s;
+}
+
+.v2-grip:hover {
+  scale: 1.1;
+}
+
+.v2-hero .v2-grip:focus-visible {
+  outline: 3px solid #8f6bc4;
+}
+
+.is-open {
+  --hy: 0.27;
+}
+
+@media (min-width: 768px) {
+  .v2-hero {
+    --slant: 72px;
+    --hy: 0.14;
+    height: max(100svh, 640px);
+  }
+}
+
+.v2-world {
+  touch-action: pan-y;
+  transition: opacity 0.6s;
+}
+
+.v2-headline,
+.v2-pins {
+  transition: opacity 0.3s;
+}
+
+.v2-pins {
+  pointer-events: none;
+}
+
+.is-open .v2-headline,
+.is-open .v2-pins {
+  opacity: 0;
+}
+
+.v2-pin {
+  pointer-events: auto;
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  min-width: 44px;
+  height: 44px;
+  cursor: pointer;
+  place-items: center;
+  will-change: transform;
+}
+
+.v2-pin::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 16px;
+  height: 16px;
+  border-radius: 99px;
+  border: 4px solid #ffffff;
+  background: #f2508f;
+  box-shadow: 0 0 0 2px #241c30;
+  transition: scale 0.18s;
+}
+
+.v2-pin[data-call="ally"]::before {
+  background: #ffc021;
+}
+
+.v2-pin[data-call="adversary"]::before {
+  background: #8a1c4f;
+}
+
+.v2-pin[data-call="depends"]::before {
+  background: #a4dbf5;
+}
+
+.v2-pin > span:first-child {
+  grid-area: 1 / 1;
+  border-radius: 8px;
+  background: #241c30;
+  padding: 7px 12px 8px;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  scale: 0.7;
+  transition: opacity 0.18s, scale 0.18s;
+}
+
+.v2-pin:is(:hover, :focus-visible, [data-hot]) {
+  z-index: 1;
+}
+
+.v2-pin:is(:hover, :focus-visible, [data-hot]) > span:first-child {
+  opacity: 1;
+  scale: 1;
+}
+
+.v2-pin:is(:hover, :focus-visible, [data-hot])::before {
+  scale: 0;
+}
+
+/* Without WebGL the stops become a plain list under the headline */
+.is-flat .v2-pins {
+  inset: auto 0 6rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 1rem;
+}
+
+.is-flat .v2-pin {
+  position: static;
+}
+
+.is-flat .v2-pin::before {
+  display: none;
+}
+
+.is-flat .v2-pin > span:first-child {
+  opacity: 1;
+  scale: 1;
+}
+
+.v2-card {
+  box-shadow: 0 0 0 1px #cbc4d6, 0 20px 50px rgba(23, 18, 42, 0.22);
+}
+
+/* Leaning result panel ------------------------------------------------------- */
+@property --s {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 50;
+}
+
+.v2-lean {
+  transition: --s 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.v2-lean-right {
+  clip-path: polygon(calc(var(--s) * 1% + 28px) 0, 100% 0, 100% 100%, calc(var(--s) * 1% - 28px) 100%);
+}
+
+/* Two readings side by side ---------------------------------------------------- */
+.v2-pair {
+  display: grid;
+}
+
+.v2-pair-side {
+  display: flex;
+  min-height: 170px;
+  cursor: pointer;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  text-align: left;
+}
+
+.v2-pair .v2-pair-side:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -8px;
+}
+
+@media (min-width: 768px) {
+  .v2-pair {
+    position: relative;
+    display: block;
+    min-height: 210px;
+    overflow: hidden;
+    transition: --s 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .v2-pair-side {
+    position: absolute;
+    inset: 0;
+    padding-block: 1.5rem;
+  }
+
+  .v2-pair-ally {
+    padding-right: calc(100% - var(--s) * 1% + 44px);
+  }
+
+  .v2-pair-adversary {
+    padding-left: calc(var(--s) * 1% + 44px);
+    clip-path: polygon(calc(var(--s) * 1% + 28px) 0, 100% 0, 100% 100%, calc(var(--s) * 1% - 28px) 100%);
+  }
+}
+
+/* Scholars --------------------------------------------------------------------- */
+.v2-face {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+}
+
+.v2-face img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.v2-face span {
+  display: block;
+  margin-top: 0.6rem;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.v2-face .v2-face-note {
+  margin-top: 0.25rem;
+  color: var(--color-slate-600);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+/* Stands in for a photo that did not load */
+.v2-initials {
+  display: grid;
+  place-items: center;
+  background: #5a358b;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 600;
+}
+
+.v2-face .v2-initials {
+  margin: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  color: #ffffff;
+  font-size: 2.75rem;
+  display: grid;
+}
+
+
+.v2-face:hover span:not(.v2-face-note, .v2-initials) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.v2-face:hover img {
+  outline: 3px solid var(--color-indigo-600);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v2-page *,
+  .v2-page {
+    transition: none !important;
+  }
+}
+
+/* The docked navigation steps aside while a stop is open */
+.v2-nav-away {
+  visibility: hidden;
 }

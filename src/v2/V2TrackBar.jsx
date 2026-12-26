@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { loginUserProfile } from "../services/registrationService"
 
-/** Espad-inspired "Track / Find Your Pass With One Click" interactive pill bar. */
+/** Look up an existing pass, or start a registration. */
 export default function V2TrackBar() {
   const [email, setEmail] = useState("")
   const [regId, setRegId] = useState("")
@@ -13,8 +13,8 @@ export default function V2TrackBar() {
   const handleSubmit = async (event) => {
     event.preventDefault()
     setError("")
-    if (!email.trim()) {
-      navigate("/register")
+    if (!email.trim() || !regId.trim()) {
+      setError("Enter your email, and your registration ID or mobile number.")
       return
     }
     setLoading(true)
@@ -22,60 +22,55 @@ export default function V2TrackBar() {
       await loginUserProfile({ email, registrationId: regId, mobile: regId })
       navigate("/register?tab=pass")
     } catch (err) {
-      setError(err.message || "No pass found — click Register to create one.")
+      setError(err.message || "No registration matches those details.")
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <section className="mx-auto w-full max-w-[1380px] px-4 py-6 sm:px-8">
-      <div className="relative overflow-hidden rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_20px_60px_rgba(15,23,42,0.06)] sm:p-10">
+    <section className="v2-wrap pt-20 sm:pt-28">
+      <div className="rounded-lg bg-[#a4dbf5] v2-day p-6 text-slate-950 sm:p-10">
         <div className="grid items-center gap-8 lg:grid-cols-[0.9fr_1.1fr]">
           <div>
-            <p className="font-mono text-sm font-semibold tracking-[0.14em] text-rose-600 uppercase">
-              Instant Pass Check
-            </p>
-            <h2 className="mt-2 font-display text-4xl font-bold tracking-[-0.03em] text-slate-950 sm:text-[42px]">
-              Verify Your Pass{" "}
-              <span className="font-normal text-slate-400">With One Click</span>
+            <h2 className="mt-2 font-display text-3xl font-semibold tracking-[-0.025em] text-slate-950">
+              Find your pass
             </h2>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-500 sm:text-base">
-              Already registered for RISE 2027? Enter your email and Registration ID (or mobile number) to open your
-              verified entry pass, or leave blank to start a new registration.
+              Already registered? Enter your email and your registration ID or mobile number.
             </p>
           </div>
 
-          <div className="rounded-[24px] bg-[linear-gradient(135deg,#0f294a_0%,#1e3a8a_55%,#4338ca_100%)] p-5 sm:p-7">
+          <div>
             <form
               onSubmit={handleSubmit}
-              className="flex flex-col gap-2.5 rounded-2xl bg-white p-2 shadow-xl sm:flex-row sm:items-center sm:rounded-full"
+              className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
             >
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter registered email (or leave blank)"
+                placeholder="Registered email"
                 aria-label="Registered email"
-                className="min-h-11 flex-1 rounded-full bg-slate-50 px-4 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:bg-white"
+                className="min-h-13 min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-4 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:bg-white"
               />
               <input
                 type="text"
                 value={regId}
                 onChange={(e) => setRegId(e.target.value)}
-                placeholder="Reg ID / Mobile"
+                placeholder="ID or mobile"
                 aria-label="Registration ID or Mobile"
-                className="min-h-11 rounded-full bg-slate-50 px-4 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:bg-white sm:w-44"
+                className="min-h-13 rounded-md border border-slate-300 bg-white px-4 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:bg-white sm:w-44"
               />
               <button
                 type="submit"
                 disabled={loading}
-                className="min-h-11 cursor-pointer rounded-full bg-rose-600 px-6 text-xs font-bold tracking-wider text-white uppercase transition hover:bg-rose-700"
+                className="v2-button min-h-13"
               >
-                {loading ? "Checking..." : email.trim() ? "Find Pass" : "Register"}
+                {loading ? "Opening" : "Open my pass"}
               </button>
             </form>
-            {error ? <p className="mt-2.5 text-xs font-medium text-rose-200">{error}</p> : null}
+            {error ? <p className="mt-2.5 text-[15px] font-medium text-rose-700">{error}</p> : null}
           </div>
         </div>
       </div>

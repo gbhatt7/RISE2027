@@ -1,134 +1,91 @@
-import { EVENT_DATE_LABEL, EVENT_VENUE_LABEL } from "../../config/site"
-import Badge from "../ui/Badge"
-import Box from "../ui/Box"
+import { useEffect, useState } from "react"
+import { createPortal } from "react-dom"
 import Button from "../ui/Button"
-import Grid from "../ui/Grid"
+import PassTicket, { isPaid } from "./PassTicket"
 
-function formatDesignationSummary(registration) {
-  if (registration.designation === "student") {
-    const parts = ["Student", registration.degree, registration.specialization].filter(Boolean)
-    return parts.join(" · ")
-  }
-  const label = registration.designation === "academia" ? "Academia" : "Industry"
-  return [label, registration.role, registration.organization].filter(Boolean).join(" · ")
+const METHOD = { upi: "UPI", card: "Card", netbanking: "Net banking" }
+
+/**
+ * A copy of the pass that sits outside the page and only exists on paper. While it is mounted,
+ * printing (from the button or the browser menu) prints this and hides everything else.
+ */
+function PrintablePass({ registration }) {
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.add("print-pass-only")
+    let title = ""
+    const before = () => {
+      title = document.title
+      document.title = `RISE 2027 pass ${registration.registrationId}`
+    }
+    const after = () => {
+      if (title) document.title = title
+    }
+    window.addEventListener("beforeprint", before)
+    window.addEventListener("afterprint", after)
+    return () => {
+      root.classList.remove("print-pass-only")
+      window.removeEventListener("beforeprint", before)
+      window.removeEventListener("afterprint", after)
+    }
+  }, [registration.registrationId])
+
+  return createPortal(
+    <div className="pass-print" aria-hidden="true">
+      <PassTicket registration={registration} />
+      <p className="pass-print-note">Bring this pass and a photo ID to the registration desk.</p>
+    </div>,
+    document.body,
+  )
 }
 
-/** Reusable user profile & digital event pass card showing live payment confirmation status. */
+/** The pass with its registration details and actions. */
 export default function EventPassCard({ registration, showPrint = true, actions }) {
-  const isConfirmed =
-    registration.paymentConfirmed !== undefined
-      ? Boolean(registration.paymentConfirmed)
-      : registration.paymentStatus === "paid"
-
-  const registeredDate = registration.createdAt
+  const [copied, setCopied] = useState(false)
+  const registered = registration.createdAt
     ? new Date(registration.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
     : ""
+  const details = [
+    ["Email", registration.email],
+    ["Mobile", registration.mobile],
+    ["Payment", [METHOD[registration.paymentMethod], registration.paymentRef].filter(Boolean).join(", ") || "Not given"],
+    ["Registered on", registered],
+  ]
+
+  const copyId = async () => {
+    try {
+      await navigator.clipboard.writeText(registration.registrationId)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1600)
+    } catch {
+      // Clipboard blocked: the ID is on the pass and can be selected.
+    }
+  }
 
   return (
-    <Box variant="modal" radius="2xl" padding="xl" accent="brand" className="text-left">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-rule pb-5">
-        <div>
-          {isConfirmed ? (
-            <Badge variant="pill" className="mb-2 border-emerald-300 bg-emerald-50 text-emerald-700">
-              PAID · PAYMENT CONFIRMED (₹{registration.amount})
-            </Badge>
-          ) : (
-            <Badge variant="pill" className="mb-2 border-amber-300 bg-amber-50 text-amber-800">
-              PAYMENT PENDING · NOT CONFIRMED (₹{registration.amount})
-            </Badge>
-          )}
-          <h2 className="font-display text-2xl font-bold tracking-[-0.025em] text-ink">{registration.name}</h2>
-          <p className="mt-1 text-sm font-medium text-accent">{formatDesignationSummary(registration)}</p>
-        </div>
-        <div className="rounded-xl border border-rule bg-paper px-4 py-2.5 text-right">
-          <span className="block font-mono text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
-            Registration ID
-          </span>
-          <span className="font-mono text-lg font-bold tracking-wide text-ink">{registration.registrationId}</span>
-        </div>
+    <div className="bg-panel text-left text-ink">
+      <PassTicket registration={registration} />
+      {isPaid(registration) ? null : (
+        <p className="mt-4 rounded-lg bg-[#fff4d1] px-4 py-3 text-ink">
+          Your place is saved. The pass changes to paid once the organisers confirm your ₹{registration.amount}.
+        </p>
+      )}
+      <dl className="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+        {details.map(([label, value]) => (
+          <div key={label} className="min-w-0 border-t border-rule pt-3">
+            <dt className="text-sm text-muted">{label}</dt>
+            <dd className="mt-0.5 font-medium break-words">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-7 flex flex-wrap items-center gap-3">
+        {showPrint ? <Button onClick={() => window.print()}>Print or save as PDF</Button> : null}
+        <Button variant="secondary" onClick={copyId}>
+          <span aria-live="polite">{copied ? "Copied" : "Copy registration ID"}</span>
+        </Button>
+        {actions}
       </div>
-
-      <div
-        className={`mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
-          isConfirmed
-            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-            : "border-amber-200 bg-amber-50 text-amber-900"
-        }`}
-      >
-        <span className="font-semibold">
-          {isConfirmed ? "✓ Payment Status: Paid & Confirmed" : "⚠ Payment Status: Pending Verification"}
-        </span>
-        <span className="text-xs">
-          {isConfirmed ? "Entry pass active for RISE 2027" : "Awaiting payment confirmation by organizer"}
-        </span>
-      </div>
-
-      <Grid cols="2-sm" gap="md" className="mt-6 text-sm">
-        <div>
-          <p className="font-mono text-[11px] font-semibold tracking-wider text-muted uppercase">Email</p>
-          <p className="mt-1 break-all font-medium text-ink">{registration.email}</p>
-        </div>
-        <div>
-          <p className="font-mono text-[11px] font-semibold tracking-wider text-muted uppercase">Mobile</p>
-          <p className="mt-1 font-medium text-ink">{registration.mobile}</p>
-        </div>
-        {registration.designation === "student" ? (
-          <>
-            <div>
-              <p className="font-mono text-[11px] font-semibold tracking-wider text-muted uppercase">
-                Degree & Specialization
-              </p>
-              <p className="mt-1 font-medium text-ink">
-                {registration.degree} — {registration.specialization}
-              </p>
-            </div>
-            <div>
-              <p className="font-mono text-[11px] font-semibold tracking-wider text-muted uppercase">
-                College / University
-              </p>
-              <p className="mt-1 font-medium text-ink">{registration.organization || "—"}</p>
-            </div>
-          </>
-        ) : (
-          <>
-            <div>
-              <p className="font-mono text-[11px] font-semibold tracking-wider text-muted uppercase">Organization</p>
-              <p className="mt-1 font-medium text-ink">{registration.organization}</p>
-            </div>
-            <div>
-              <p className="font-mono text-[11px] font-semibold tracking-wider text-muted uppercase">Role / Title</p>
-              <p className="mt-1 font-medium text-ink">{registration.role}</p>
-            </div>
-          </>
-        )}
-        <div>
-          <p className="font-mono text-[11px] font-semibold tracking-wider text-muted uppercase">Event Schedule</p>
-          <p className="mt-1 font-medium text-ink">
-            {EVENT_DATE_LABEL} · {EVENT_VENUE_LABEL}
-          </p>
-        </div>
-        <div>
-          <p className="font-mono text-[11px] font-semibold tracking-wider text-muted uppercase">
-            Payment Reference
-          </p>
-          <p className="mt-1 font-medium text-ink">
-            {registration.paymentMethod?.toUpperCase()} ({registration.paymentRef})
-          </p>
-          <p className="mt-0.5 font-mono text-xs text-muted">{registration.transactionId}</p>
-        </div>
-      </Grid>
-
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-5">
-        <p className="text-xs text-muted">Registered on {registeredDate}</p>
-        <div className="flex flex-wrap gap-3 print:hidden">
-          {showPrint ? (
-            <Button variant="secondary" onClick={() => window.print()} className="px-5 py-2 text-sm">
-              Print / Save Pass
-            </Button>
-          ) : null}
-          {actions}
-        </div>
-      </div>
-    </Box>
+      {showPrint ? <PrintablePass registration={registration} /> : null}
+    </div>
   )
 }
